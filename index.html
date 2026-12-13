@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'none'">
+  <title>Treino em Casa</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- type="module" = permite import/export entre arquivos e já carrega com "defer" -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-fase="inicio">
+
+  <!-- TELA 1 — Chegada: uma decisão só, já tomada por você -->
+  <section id="tela-inicio" class="tela">
+    <p id="saudacao" class="saudacao">Boa noite.</p>
+
+    <div class="anel-wrap">
+      <svg class="anel" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="anel-fundo" cx="60" cy="60" r="52"/>
+        <circle id="anel-progresso" class="anel-progresso" cx="60" cy="60" r="52"/>
+      </svg>
+      <div class="anel-texto">
+        <strong id="anel-valor">0/3</strong>
+        <span>treinos na semana</span>
+      </div>
+    </div>
+
+    <button id="btn-iniciar" class="btn-principal">▶ Só 14 minutos</button>
+    <p class="contrato">
+      Combinado: faça <strong>5 minutos</strong>.<br>
+      Se quiser parar depois disso, pare — <strong>já conta</strong>.
+    </p>
+  </section>
+
+  <!-- TELA 2 — Modo Treino: feita para ser lida do chão, a 2 metros -->
+  <section id="tela-treino" class="tela tela-treino" hidden>
+    <header class="treino-topo">
+      <span id="rotulo-fase" class="rotulo-fase">Aquecimento</span>
+      <span id="rotulo-volta" class="rotulo-volta"></span>
+    </header>
+
+    <div class="treino-centro">
+      <h1 id="nome-exercicio" class="nome-exercicio">—</h1>
+      <p id="dica-exercicio" class="dica"></p>
+      <div id="contador" class="contador">0</div>
+      <p id="proximo" class="proximo"></p>
+    </div>
+
+    <footer class="treino-rodape">
+      <div class="barra"><div id="barra-progresso" class="barra-preenchida"></div></div>
+      <button id="btn-encerrar" class="btn-secundario">Parar</button>
+      <p class="hint">Toque em qualquer lugar para pausar</p>
+    </footer>
+
+    <div id="overlay-pausa" class="overlay" hidden>
+      <p>⏸ Pausado</p>
+      <span>Toque para continuar</span>
+    </div>
+  </section>
+
+  <!-- TELA 3 — Feedback de 1 toque (registro por exceção) -->
+  <section id="tela-fim" class="tela" hidden>
+    <h1>Como foi?</h1>
+    <div class="opcoes">
+      <button class="btn-sensacao" data-sensacao="pesado">😮‍💨<span>Pesado</span></button>
+      <button class="btn-sensacao" data-sensacao="ok">🙂<span>Ok</span></button>
+      <button class="btn-sensacao" data-sensacao="facil">😎<span>Fácil</span></button>
+    </div>
+  </section>
+
+  <!-- TELA 4 — Recompensa: fecha o ritual -->
+  <section id="tela-recompensa" class="tela" hidden>
+    <p class="check">✓</p>
+    <h1>Treino feito.</h1>
+    <p id="msg-recompensa" class="msg-recompensa"></p>
+    <p id="resumo-semana" class="resumo"></p>
+    <button id="btn-voltar" class="btn-secundario">Fechar</button>
+  </section>
+
+</body>
+</html>
