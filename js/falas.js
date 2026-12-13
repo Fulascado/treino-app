@@ -1,65 +1,93 @@
 // ============================================================
 // falas.js — O QUE a voz diz, separado de COMO ela fala (voice.js).
 //
-// Cada evento do treino tem uma lista de frases; sorteamos uma
-// a cada vez para não ficar repetitivo. Para criar um novo
-// "personagem", basta adicionar um perfil aqui — o resto do app
-// não muda.
+// Cada fala é { texto, arquivo }:
+//   - arquivo: nome do MP3 (sem extensão) na pasta do perfil
+//   - texto:   reserva — se o MP3 não existir, a voz do celular lê isto
+// Assim você pode gravar os áudios aos poucos sem quebrar nada.
+// Os textos com tags para o ElevenLabs estão em audio/sargento/ROTEIRO.md
 // ============================================================
 
-// pitch < 1 = mais grave; rate > 1 = mais rápido (soa mais "urgente").
+// pitch < 1 = mais grave; rate > 1 = mais rápido (só afeta a voz do celular).
 export const PERFIS_VOZ = {
-  sargento: { rotulo: 'Sargento 🪖', pitch: 0.7, rate: 1.2 },
-  calmo:    { rotulo: 'Calmo 🧘',    pitch: 1.0, rate: 1.05 },
+  sargento: { rotulo: 'Sargento 🪖', pitch: 0.7, rate: 1.2,  pastaAudio: 'audio/sargento' },
+  calmo:    { rotulo: 'Calmo 🧘',    pitch: 1.0, rate: 1.05, pastaAudio: null },
 };
+
+/** "Rotação de ombros" -> "rotacao-de-ombros" (nome de arquivo seguro). */
+export const slug = (texto) => texto
+  .normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+// Atalho para escrever as listas: F('texto', 'arquivo')
+const F = (texto, arquivo = null) => ({ texto, arquivo });
 
 const FALAS = {
   calmo: {
-    aquecimento: (ex, s) => [`${ex}. ${s} segundos.`],
-    volta:       (v, t) => [`Volta ${v} de ${t}.`],
-    preparar:    (ex) => [`Prepare: ${ex}.`],
-    vai:         ['Vai!'],
-    metade:      ['Metade.'],
-    cincoMin:    ['Cinco minutos. Já conta. Se quiser, continue.'],
-    pausa:       ['Pausado.'],
-    fim:         ['Treino concluído. Mandou bem!'],
-    encerrou:    ['Valeu! Treino registrado.'],
-    parouCedo:   ['Tudo bem. Amanhã tem mais.'],
-    teste:       ['Oi. Eu vou te acompanhar no treino.'],
+    aquecimento: (ex, s) => [F(`${ex}. ${s} segundos.`)],
+    volta:       (v, t) => [F(`Volta ${v} de ${t}.`)],
+    preparar:    (ex) => [F(`Prepare: ${ex}.`)],
+    vai:         [F('Vai!')],
+    metade:      [F('Metade.')],
+    cincoMin:    [F('Cinco minutos. Já conta. Se quiser, continue.')],
+    pausa:       [F('Pausado.')],
+    fim:         [F('Treino concluído. Mandou bem!')],
+    encerrou:    [F('Valeu! Treino registrado.')],
+    parouCedo:   [F('Tudo bem. Amanhã tem mais.')],
+    teste:       [F('Oi. Eu vou te acompanhar no treino.')],
   },
 
   sargento: {
-    aquecimento: (ex, s) => [
-      `${ex}! ${s} segundos! Acorda esse corpo, soldado!`,
-      `${ex}! Mexe! O sofá não vai te deixar mais forte!`,
+    aquecimento: (ex, s) => [F(`${ex}! ${s} segundos! Acorda esse corpo, soldado!`, `aquecimento-${slug(ex)}`)],
+    volta:       (v, t) => [F(`Volta ${v} de ${t}!`, `volta-${v}`)],
+    preparar:    (ex) => [F(`Posição! ${ex}!`, `preparar-${slug(ex)}`)],
+    vai: [
+      F('VAI! VAI! VAI!', 'vai-1'),
+      F('AGORA, SOLDADO!', 'vai-2'),
+      F('MEXE!', 'vai-3'),
+      F('SEM MOLEZA!', 'vai-4'),
     ],
-    volta: (v, t) => [`Volta ${v} de ${t}!`, `Rodada ${v}! Ninguém fica para trás!`],
-    preparar: (ex) => [
-      `Posição! ${ex}!`,
-      `Próxima missão: ${ex}!`,
-      `${ex}! Respira, que já vem!`,
-    ],
-    vai: ['VAI! VAI! VAI!', 'AGORA, SOLDADO!', 'MEXE!', 'SEM MOLEZA!'],
     metade: [
-      'Metade! Não ouse parar!',
-      'Metade! Aguenta firme!',
-      'Metade! É só isso que você tem?',
+      F('Metade! Não ouse parar!', 'metade-1'),
+      F('Metade! Aguenta firme!', 'metade-2'),
+      F('Metade! É só isso que você tem?', 'metade-3'),
     ],
-    cincoMin: ['Cinco minutos! Já conta. Mas soldado de verdade termina a missão!'],
-    pausa: ['Pausa?! Tá bom. Mas eu tô de olho em você!'],
+    cincoMin:  [F('Cinco minutos! Já conta. Mas soldado de verdade termina a missão!', 'cinco-minutos')],
+    pausa:     [F('Pausa?! Tá bom. Mas eu tô de olho em você!', 'pausa')],
     fim: [
-      'MISSÃO CUMPRIDA! Dispensado, soldado. Vai descansar!',
-      'Isso, soldado! Hoje você venceu o sofá!',
+      F('MISSÃO CUMPRIDA! Dispensado, soldado. Vai descansar!', 'fim-1'),
+      F('Isso, soldado! Hoje você venceu o sofá!', 'fim-2'),
     ],
-    encerrou: ['Recuo autorizado! Treino registrado, soldado.'],
-    parouCedo: ['Recuando, soldado?! Amanhã eu te quero aqui de novo!'],
-    teste: ['ATENÇÃO, SOLDADO! A partir de hoje, quem manda nesse treino sou eu!'],
+    encerrou:  [F('Recuo autorizado! Treino registrado, soldado.', 'encerrou')],
+    parouCedo: [F('Recuando, soldado?! Amanhã eu te quero aqui de novo!', 'parou-cedo')],
+    teste:     [F('ATENÇÃO, SOLDADO! A partir de hoje, quem manda nesse treino sou eu!', 'teste')],
   },
 };
 
-/** Sorteia uma frase do perfil para o evento. Cai no "calmo" se faltar. */
-export function fala(perfil, evento, ...args) {
+function listaDe(perfil, evento, args) {
   const banco = FALAS[perfil]?.[evento] ?? FALAS.calmo[evento];
-  const lista = typeof banco === 'function' ? banco(...args) : banco;
+  return typeof banco === 'function' ? banco(...args) : banco;
+}
+
+/** Sorteia uma fala { texto, arquivo } do perfil para o evento. */
+export function fala(perfil, evento, ...args) {
+  const lista = listaDe(perfil, evento, args);
   return lista[Math.floor(Math.random() * lista.length)];
+}
+
+/**
+ * Todos os arquivos que um treino pode usar — para pré-carregar
+ * no início e não ter atraso na hora de tocar.
+ */
+export function arquivosDoTreino(perfil, treino) {
+  const nomes = new Set();
+  const add = (lista) => lista.forEach((f) => f.arquivo && nomes.add(f.arquivo));
+
+  for (const [evento, banco] of Object.entries(FALAS[perfil] ?? {})) {
+    if (typeof banco !== 'function') add(banco);
+    else if (evento === 'aquecimento') treino.aquecimento.forEach((e) => add(banco(e.nome, e.segundos)));
+    else if (evento === 'preparar') treino.circuito.exercicios.forEach((e) => add(banco(e.nome)));
+    else if (evento === 'volta') for (let v = 1; v <= treino.circuito.voltas; v++) add(banco(v, treino.circuito.voltas));
+  }
+  return [...nomes];
 }

@@ -5,8 +5,8 @@
 
 import { TREINO_MINIMO, montarRoteiro, duracaoTotal } from './workouts.js';
 import { criarPlayer } from './timer.js';
-import { iniciarAudio, falar, bipe, definirPerfilVoz } from './voice.js';
-import { PERFIS_VOZ, fala } from './falas.js';
+import { iniciarAudio, falar, bipe, definirPerfilVoz, precarregarAudios } from './voice.js';
+import { PERFIS_VOZ, fala, arquivosDoTreino } from './falas.js';
 import { manterTelaLigada, liberarTela } from './wakelock.js';
 import { salvarRegistroTreino, treinosDaSemana, metaSemanal, exportarJSON, lerConfig, salvarConfig } from './store.js';
 
@@ -78,6 +78,7 @@ $('btn-voz').addEventListener('click', () => {
 
 $('btn-iniciar').addEventListener('click', async () => {
   iniciarAudio();                 // precisa acontecer dentro do toque
+  precarregarAudios(arquivosDoTreino(modoVoz, TREINO_MINIMO));
   await manterTelaLigada();
   avisouCincoMin = false;
   mostrarTela('treino');
@@ -105,8 +106,13 @@ function aoMudarEtapa(etapa) {
   if (etapa.tipo === 'aquecimento') {
     falar(f('aquecimento', ex.nome, etapa.segundos), { interromper: true });
   } else if (etapa.tipo === 'transicao') {
-    const volta = etapa.inicioDaVolta ? `${f('volta', etapa.volta, etapa.totalVoltas)} ` : '';
-    falar(`${volta}${f('preparar', ex.nome)}`, { interromper: true });
+    // Início de volta: anuncia a volta e, na fila, o exercício.
+    if (etapa.inicioDaVolta) {
+      falar(f('volta', etapa.volta, etapa.totalVoltas), { interromper: true });
+      falar(f('preparar', ex.nome));
+    } else {
+      falar(f('preparar', ex.nome), { interromper: true });
+    }
   } else if (etapa.tipo === 'trabalho') {
     bipe(1320, 0.3);
     falar(f('vai'), { interromper: true });
