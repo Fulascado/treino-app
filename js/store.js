@@ -11,7 +11,7 @@ const CHAVE = 'treino-app:v1';
 
 const ESTADO_INICIAL = {
   versao: 1,                 // permite migrar o formato no futuro
-  config: { metaSemanal: 3 },
+  config: { metaSemanal: 3, modoVoz: 'sargento' },
   registrosTreino: [],
   // Fases futuras (já previstas, ainda vazias):
   // presetsRefeicao: [], registrosRefeicao: [], ingredientes: []
@@ -69,6 +69,18 @@ export function treinosDaSemana(referencia = new Date()) {
 
 export function metaSemanal() {
   return ler().config.metaSemanal;
+}
+
+export function lerConfig() {
+  return ler().config;
+}
+
+/** Atualiza só os campos informados, ex.: salvarConfig({ modoVoz: 'calmo' }) */
+export function salvarConfig(parcial) {
+  const estado = ler();
+  estado.config = { ...estado.config, ...parcial };
+  gravar(estado);
+  return estado.config;
 }
 
 /** Backup manual — por enquanto, use pelo console do navegador. */

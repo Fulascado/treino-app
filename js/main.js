@@ -5,9 +5,10 @@
 
 import { TREINO_MINIMO, montarRoteiro, duracaoTotal } from './workouts.js';
 import { criarPlayer } from './timer.js';
-import { iniciarAudio, falar, bipe } from './voice.js';
+import { iniciarAudio, falar, bipe, definirPerfilVoz } from './voice.js';
+import { PERFIS_VOZ, fala } from './falas.js';
 import { manterTelaLigada, liberarTela } from './wakelock.js';
-import { salvarRegistroTreino, treinosDaSemana, metaSemanal, exportarJSON } from './store.js';
+import { salvarRegistroTreino, treinosDaSemana, metaSemanal, exportarJSON, lerConfig, salvarConfig } from './store.js';
 
 const ROTEIRO = montarRoteiro(TREINO_MINIMO);
 const TOTAL_SEG = duracaoTotal(ROTEIRO);
@@ -28,6 +29,10 @@ const $ = (id) => document.getElementById(id);
 let player = null;
 let sessao = null;          // { duracaoSeg, completo } até o feedback
 let avisouCincoMin = false;
+let modoVoz = PERFIS_VOZ[lerConfig().modoVoz] ? lerConfig().modoVoz : 'sargento';
+
+// Atalho: frase sorteada do perfil atual.
+const f = (evento, ...args) => fala(modoVoz, evento, ...args);
 
 // ---------------- Navegação entre telas ----------------
 function mostrarTela(nome) {
@@ -53,7 +58,23 @@ function atualizarInicio() {
   const hora = new Date().getHours();
   $('saudacao').textContent = hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.';
   $('btn-iniciar').textContent = `▶ Só ${Math.round(TOTAL_SEG / 60)} minutos`;
+  aplicarVoz();
 }
+
+// ---------------- Personalidade da voz ----------------
+function aplicarVoz() {
+  definirPerfilVoz(PERFIS_VOZ[modoVoz]);
+  $('btn-voz').textContent = `Voz: ${PERFIS_VOZ[modoVoz].rotulo}`;
+}
+
+$('btn-voz').addEventListener('click', () => {
+  const modos = Object.keys(PERFIS_VOZ);
+  modoVoz = modos[(modos.indexOf(modoVoz) + 1) % modos.length];
+  salvarConfig({ modoVoz });
+  aplicarVoz();
+  iniciarAudio();                         // o clique libera o áudio
+  falar(f('teste'), { interromper: true }); // amostra da voz escolhida
+});
 
 $('btn-iniciar').addEventListener('click', async () => {
   iniciarAudio();                 // precisa acontecer dentro do toque
@@ -82,13 +103,13 @@ function aoMudarEtapa(etapa) {
 
   // Áudio: você não precisa olhar a tela.
   if (etapa.tipo === 'aquecimento') {
-    falar(`${ex.nome}. ${etapa.segundos} segundos.`, { interromper: true });
+    falar(f('aquecimento', ex.nome, etapa.segundos), { interromper: true });
   } else if (etapa.tipo === 'transicao') {
-    const volta = etapa.inicioDaVolta ? `Volta ${etapa.volta} de ${etapa.totalVoltas}. ` : '';
-    falar(`${volta}Prepare: ${ex.nome}.`, { interromper: true });
+    const volta = etapa.inicioDaVolta ? `${f('volta', etapa.volta, etapa.totalVoltas)} ` : '';
+    falar(`${volta}${f('preparar', ex.nome)}`, { interromper: true });
   } else if (etapa.tipo === 'trabalho') {
     bipe(1320, 0.3);
-    falar('Vai!', { interromper: true });
+    falar(f('vai'), { interromper: true });
   }
 }
 
@@ -97,11 +118,11 @@ function aoTick(restante, etapa, decorrido) {
   $('barra-progresso').style.width = `${(decorrido / TOTAL_SEG) * 100}%`;
 
   if (restante >= 1 && restante <= 3) bipe(660, 0.1);
-  if (etapa.tipo === 'trabalho' && restante === Math.floor(etapa.segundos / 2)) falar('Metade.');
+  if (etapa.tipo === 'trabalho' && restante === Math.floor(etapa.segundos / 2)) falar(f('metade'));
 
   if (!avisouCincoMin && decorrido >= MINIMO_PARA_CONTAR) {
     avisouCincoMin = true;
-    falar('Cinco minutos. Já conta. Se quiser, continue.');
+    falar(f('cincoMin'));
   }
 
   $('btn-encerrar').textContent = decorrido >= MINIMO_PARA_CONTAR
@@ -119,7 +140,7 @@ $('tela-treino').addEventListener('click', (evento) => {
   } else {
     player.pausar();
     $('overlay-pausa').hidden = false;
-    falar('Pausado.', { interromper: true });
+    falar(f('pausa'), { interromper: true });
   }
 });
 
@@ -134,14 +155,14 @@ function finalizar(completo) {
   $('overlay-pausa').hidden = true;
 
   if (decorrido < MINIMO_PARA_CONTAR) {
-    falar('Tudo bem. Amanhã tem mais.', { interromper: true });
+    falar(f('parouCedo'), { interromper: true });
     atualizarInicio();
     mostrarTela('inicio');
     return;
   }
 
   sessao = { duracaoSeg: Math.round(decorrido), completo };
-  falar(completo ? 'Treino concluído. Mandou bem!' : 'Valeu! Treino registrado.', { interromper: true });
+  falar(f(completo ? 'fim' : 'encerrou'), { interromper: true });
   mostrarTela('fim');
 }
 

@@ -8,6 +8,12 @@
 
 let ctx = null;     // AudioContext — o "mixer" de áudio do navegador
 let vozPt = null;
+let perfil = { pitch: 1, rate: 1.05 };
+
+/** Define tom e velocidade da voz (vem de PERFIS_VOZ em falas.js). */
+export function definirPerfilVoz({ pitch, rate }) {
+  perfil = { pitch, rate };
+}
 
 function escolherVoz() {
   const vozes = speechSynthesis.getVoices();
@@ -39,7 +45,8 @@ export function falar(texto, { interromper = false } = {}) {
   const frase = new SpeechSynthesisUtterance(texto);
   frase.lang = 'pt-BR';
   if (vozPt) frase.voice = vozPt;
-  frase.rate = 1.05;
+  frase.rate = perfil.rate;
+  frase.pitch = perfil.pitch;
   speechSynthesis.speak(frase);
 }
 
