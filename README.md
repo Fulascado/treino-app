@@ -54,6 +54,8 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/coach.js` | O coach: regras e fila de prioridade das mensagens (puro, testado no validar) |
 | `js/dados/mapa-formas.js` | Contorno de cada grupo muscular do mapa (gerado por `scripts/gerar-mapa.py`) |
 | `img/mapa-base.webp` | Ilustração do corpo (frente e costas), recortada, base do mapa muscular |
+| `js/spotify.js` | Login no Spotify (PKCE, sem segredo) e comandos (play, pausa, volume, playlists) |
+| `js/musica.js` | A trilha do treino: o que a música faz em cada fase (testado no validar) |
 | `js/conquistas.js` | Sequência de semanas, progresso de carga e marcos silenciosos (puro, testado no validar) |
 | `js/mapa.js` | Mapa muscular em SVG (exercício e semana) |
 | `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
@@ -108,3 +110,15 @@ Para trocar a ilustração:
 2. Atualize a tabela `GRUPOS` no script com os números novos.
 3. `python3 scripts/gerar-mapa.py nova.jpg` → gera `img/mapa-base.webp` e `js/dados/mapa-formas.js`.
 4. Como imagens ficam em cache permanente, **mude o nome do arquivo** (ex.: `mapa-base-2.webp`) ou a `VERSAO` do `sw.js`.
+
+## Música (Spotify) — v0.13
+
+Opcional, em **Ajustes › Música**. Exige Spotify Premium e um app seu no painel do Spotify
+(modo de desenvolvimento, uso pessoal). **Nada fica no código**: o Client ID é colado em Ajustes
+(fica nas configurações do celular) e o acesso (token) fica numa chave separada do localStorage,
+**fora do backup**. Não usamos o *Client secret* (login PKCE).
+
+Redirect URI a cadastrar no painel: `https://fulascado.github.io/treino-app/`
+
+Quem toca é o app do Spotify no celular; o treino só manda comandos (~0,5–1 s de atraso).
+Se o Spotify não responder, o treino segue normal e um aviso aparece no fim.

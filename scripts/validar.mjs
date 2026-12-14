@@ -18,6 +18,8 @@ import { kcalDoTreino, metasDoDia } from '../js/metabolismo.js';
 import { sugestaoDeCarga } from '../js/progressao.js';
 import { semanasSeguidas, progressoDeCarga, marcoAtingido } from '../js/conquistas.js';
 import { fala } from '../js/falas.js';
+import { criarControleMusica } from '../js/musica.js';
+import { lerLink } from '../js/spotify.js';
 import { mensagemDoCoach, treinoPorRecuperacao, gruposRecentes, treinoPelaEnergia, semanaDoResumo, resumoSemanal } from '../js/coach.js';
 
 const erros = [];
@@ -194,6 +196,37 @@ for (const p of perfis) {
     if (t === anterior) { erro('falas: repetiu a mesma fala duas vezes seguidas'); break; }
     anterior = t;
   }
+}
+
+// ---------- 5d. Música (Spotify simulado) ----------
+{
+  const log = [];
+  const ok = () => Promise.resolve(null);
+  const api = {
+    conectado: () => true,
+    dispositivos: async () => [{ id: 'cx', type: 'Speaker', is_active: true, supports_volume: true, volume_percent: 50 }],
+    tocar: (o) => { log.push(['tocar', o.contexto ?? o.faixas[0]]); return ok(); },
+    pausar: () => { log.push(['pausar']); return ok(); },
+    continuar: () => { log.push(['continuar']); return ok(); },
+    volume: (v) => { log.push(['volume', v]); return ok(); },
+    aleatorioLigado: () => ok(),
+  };
+  const cfg = { ativo: true, aquecimento: { uri: 'AQ' }, treino: { uri: 'TR' }, explosao: { uri: 'EX' }, vitoria: { uri: 'VI' }, descanso: 'pausar', subirVolume: true };
+  const m = criarControleMusica(cfg, { api });
+  await m.inicio(1000);
+  for (const volta of [1, 2, 3]) {
+    const tr = { tipo: 'transicao', inicioDaVolta: true, volta };
+    m.etapa(tr); m.tick(2, tr, volta === 3 ? 800 : 200 * volta);
+  }
+  m.fim(true);
+  await new Promise((r) => setTimeout(r, 1700));
+  const txt = JSON.stringify(log);
+  const esperado = JSON.stringify([['tocar','AQ'],['volume',60],['volume',70],['tocar','TR'],['volume',80],['pausar'],['continuar'],['volume',90],['pausar'],['tocar','EX'],['volume',100],['tocar','VI'],['volume',50]]);
+  if (txt !== esperado) erro(`música: sequência inesperada\n   ${txt}\n   esperado ${esperado}`);
+  if (lerLink('https://open.spotify.com/intl-pt/track/4uLU6hMCjMI75M1A2tKUQC?si=x')?.uri !== 'spotify:track:4uLU6hMCjMI75M1A2tKUQC') erro('música: link de faixa não reconhecido');
+  if (lerLink('https://example.com/track/123')) erro('música: aceitou link estranho');
+  const desligado = criarControleMusica({ ...cfg, ativo: false }, { api });
+  if (desligado.ativo) erro('música: ativa mesmo desligada');
 }
 
 // ---------- 6. Áudios do sargento que ainda faltam (informativo) ----------

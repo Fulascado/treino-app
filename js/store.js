@@ -40,6 +40,16 @@ const CONFIG_PADRAO = {
     evitarImpacto: false,     // tira saltos e corda
     horario: '19:30',         // hora habitual do treino (lembrete e mensagens)
   },
+  musica: {                   // Spotify (v0.13). O acesso (token) NÃO fica aqui: fica fora do backup.
+    ativo: false,
+    clientId: '',             // do SEU app no painel do Spotify (identificador, não é senha)
+    aquecimento: null,        // { uri, nome } playlist
+    treino: null,             // { uri, nome } playlist
+    explosao: null,           // { uri, nome } faixa da reta final
+    vitoria: null,            // { uri, nome } faixa da tela de recompensa
+    descanso: 'pausar',       // 'pausar' | 'seguir'
+    subirVolume: false,       // só funciona se o aparelho aceitar (testar em Ajustes)
+  },
 };
 
 const ESTADO_INICIAL = {
@@ -69,6 +79,7 @@ function normalizar(salvo = {}) {
       anilhas: { ...ANILHAS_PADRAO, ...config.anilhas },
       pesosPadrao: { ...config.pesosPadrao },
       treino: { ...CONFIG_PADRAO.treino, ...config.treino },
+      musica: { ...CONFIG_PADRAO.musica, ...config.musica },
     },
     registrosTreino: Array.isArray(salvo.registrosTreino) ? salvo.registrosTreino : [],
     registrosRefeicao: Array.isArray(salvo.registrosRefeicao) ? salvo.registrosRefeicao : [],
@@ -320,6 +331,14 @@ export function salvarConfig(parcial) {
   estado.config = { ...estado.config, ...parcial };
   gravar(estado);
   return estado.config;
+}
+
+/** Atualiza só a parte de música (mantém o resto). */
+export function salvarMusica(parcial) {
+  const estado = ler();
+  estado.config.musica = { ...estado.config.musica, ...parcial };
+  gravar(estado);
+  return estado.config.musica;
 }
 
 /** Salva os seus pesos reais (g) de uma refeição como novo padrão. */

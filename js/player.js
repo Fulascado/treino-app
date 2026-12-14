@@ -12,7 +12,8 @@ import { PERFIS_VOZ, fala, arquivosDoTreino } from './falas.js';
 import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig, todosOsTreinos } from './store.js';
 import { semanasSeguidas, marcoAtingido } from './conquistas.js';
 import { mostrarSecao, irPara } from './router.js';
-import { $, preencher, formatarTempo, fecharToast } from './ui.js';
+import { $, preencher, formatarTempo, fecharToast, mostrarToast } from './ui.js';
+import { criarControleMusica } from './musica.js';
 import { cartaoSugestao } from './telas/sugestao.js';
 
 const MINIMO_PARA_CONTAR = 5 * 60; // o "contrato dos 5 minutos"
@@ -34,6 +35,8 @@ let sessao = null;
 let avisouCincoMin = false;
 let modoVoz = 'sargento';
 let energiaAtual = null;
+let musica = null;      // trilha do Spotify (v0.13); nunca bloqueia o treino
+let avisoMusica = null;
 
 const f = (evento, ...args) => fala(modoVoz, evento, ...args);
 
@@ -60,6 +63,11 @@ export function iniciarTreino(treino, { energia = null } = {}) {
   $('overlay-pausa').hidden = true;
   mostrarSecao('treino');
 
+  // Avisos da música só aparecem DEPOIS (no fim): na tela de treino nada cobre o botão de parar.
+  musica = criarControleMusica(config.musica, { aviso: (texto) => { avisoMusica = texto; } });
+  avisoMusica = null;
+  musica.inicio(totalSeg);
+
   player = criarPlayer(roteiro, { aoMudarEtapa, aoTick, aoFinalizar: () => finalizar(true) });
   player.iniciar();
 }
@@ -77,6 +85,7 @@ function aoMudarEtapa(etapa) {
   $('proximo').textContent = etapa.proximo ? `Depois: ${etapa.proximo.nome}` : 'Última!';
   // Carga em destaque (só no descanso/preparo: é quando você monta ou pega o peso).
   $('carga-exercicio').textContent = etapa.tipo !== 'trabalho' ? textoCarga(ex) : '';
+  musica?.etapa(etapa);
 
   // Anel cheio no início da etapa, SEM animar a volta (senão ele
   // "rebobinaria" visivelmente de vazio para cheio).
@@ -109,6 +118,7 @@ function aoTick(restante, etapa, decorrido) {
   // O anel esvazia junto com o tempo da etapa (transição de 1s no CSS).
   $('anel-etapa').style.strokeDashoffset = String(CIRC_ETAPA * (1 - (restante - 1) / etapa.segundos));
   $('barra-progresso').style.width = `${(decorrido / totalSeg) * 100}%`;
+  musica?.tick(restante, etapa, decorrido);
 
   if (restante >= 1 && restante <= 3) { bipe(660, 0.1); vibrar(40); }
   if (etapa.tipo === 'trabalho' && restante === Math.floor(etapa.segundos / 2)) falar(f('metade'));
@@ -132,9 +142,11 @@ $('tela-treino').addEventListener('click', (evento) => {
   if (player.pausado) {
     player.retomar();
     $('overlay-pausa').hidden = true;
+    musica?.pausa(false);
   } else {
     player.pausar();
     $('overlay-pausa').hidden = false;
+    musica?.pausa(true);
     falar(f('pausa'), { interromper: true });
   }
 });
@@ -168,6 +180,9 @@ function finalizar(completo) {
   player = null;
   liberarTela();
   $('overlay-pausa').hidden = true;
+  musica?.fim(completo && decorrido >= MINIMO_PARA_CONTAR);
+  musica = null;
+  if (avisoMusica) setTimeout(() => mostrarToast(avisoMusica, { duracao: 7000 }), 800);
 
   if (decorrido < MINIMO_PARA_CONTAR) {
     falar(f('parouCedo'), { interromper: true });

@@ -5,7 +5,7 @@
 import { PERFIS_VOZ, fala } from '../falas.js';
 import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
-import { lerConfig, salvarConfig, salvarPerfil, salvarPerfilTreino, exportarJSON, analisarBackup, importarBackup, lerRefeicoesProntas, lerAlimentosPersonalizados, lerTreinosSalvos } from '../store.js';
+import { lerConfig, salvarConfig, salvarMusica, salvarPerfil, salvarPerfilTreino, exportarJSON, analisarBackup, importarBackup, lerRefeicoesProntas, lerAlimentosPersonalizados, lerTreinosSalvos } from '../store.js';
 import { EQUIPAMENTOS } from '../exercicios.js';
 import { definirTreinos, adaptar, treinosAtuais } from '../workouts.js';
 import { ROTINAS, OBJETIVOS, formatarKcal } from '../metabolismo.js';
@@ -13,6 +13,7 @@ import { metasDeHoje } from '../resumo.js';
 import { definirRefeicoes } from '../refeicoes.js';
 import { definirPersonalizados } from '../catalogo.js';
 import { $, el, preencher, mostrarToast } from '../ui.js';
+import * as spotify from '../spotify.js';
 
 export function renderAjustes() {
   const config = lerConfig();
@@ -39,6 +40,8 @@ export function renderAjustes() {
         onclick: () => { salvarConfig({ vibrar: config.vibrar === false }); renderAjustes(); },
       }, config.vibrar !== false ? '📳 Vibração no 3-2-1 ligada' : '📴 Vibração desligada'),
     ),
+
+    secaoMusica(config.musica),
 
     secao('🏋️ Carga dos halteres', 'Quanto de anilha em CADA halter. O app mostra como montar.',
       el('select', { class: 'campo', onchange: (e) => { salvarConfig({ cargaHalterKg: Number(e.target.value) }); renderAjustes(); } },
@@ -198,6 +201,145 @@ function secaoLembrete(t) {
       el('p', { class: 'card-meta' }, 'Quer um toque a menos? Segure o ícone do app e arraste o atalho "▶ Treinar" para a tela inicial.'),
     ),
   );
+}
+
+// ---------------- Música (Spotify) ----------------
+
+/**
+ * Tudo fica neste celular: o Client ID nas configurações; o acesso (token)
+ * numa chave à parte, fora do backup. Nada disso vai para o GitHub.
+ */
+function secaoMusica(m) {
+  const mudar = (parcial) => { salvarMusica(parcial); renderAjustes(); };
+  const liga = el('button', {
+    class: 'opcao', 'aria-pressed': String(m.ativo),
+    onclick: () => mudar({ ativo: !m.ativo }),
+  }, m.ativo ? '🎵 Trilha do Spotify ligada' : '🎵 Ligar trilha do Spotify (Premium)');
+
+  if (!m.ativo) {
+    return secao('🎵 Música', 'O app comanda o Spotify do seu celular: playlist de aquecimento, de treino, música da reta final e da vitória.', liga);
+  }
+  if (!spotify.conectado()) return secao('🎵 Música', 'Conecte uma vez. O Client ID e o acesso ficam só neste celular.', liga, ...passosConexao(m));
+
+  const conta = el('p', { class: 'card-meta' }, 'Conectado ✓');
+  spotify.eu().then((u) => { conta.textContent = `Conectado como ${u?.display_name ?? 'você'} ✓`; }).catch(() => {});
+
+  return secao('🎵 Música', 'O Spotify precisa estar aberto no celular na hora do treino. Se ele não responder, o treino segue normal.',
+    liga, conta,
+    seletorPlaylist('Aquecimento (mais leve)', 'aquecimento', m),
+    seletorPlaylist('Treino (pesada)', 'treino', m),
+    campoFaixa('💥 Música da reta final (últimos ~4 min)', 'explosao', m),
+    campoFaixa('🏆 Música da vitória (fim do treino)', 'vitoria', m),
+    el('span', { class: 'rotulo-campo' }, 'No descanso'),
+    el('div', { class: 'opcoes-seg' },
+      [['pausar', '⏸ Pausa p/ o sargento'], ['seguir', '▶ Música contínua']].map(([v, r]) =>
+        el('button', { class: 'opcao', 'aria-pressed': String(m.descanso === v), onclick: () => mudar({ descanso: v }) }, r))),
+    el('button', {
+      class: 'opcao', 'aria-pressed': String(m.subirVolume),
+      onclick: () => mudar({ subirVolume: !m.subirVolume }),
+    }, m.subirVolume ? '🔊 Volume sobe a cada volta' : '🔈 Subir o volume a cada volta'),
+    blocoTeste(),
+    el('button', {
+      class: 'link-botao', onclick: () => { spotify.desconectar(); mostrarToast('Spotify desconectado'); renderAjustes(); },
+    }, 'Desconectar Spotify'),
+  );
+}
+
+function passosConexao(m) {
+  const retorno = spotify.enderecoRetorno();
+  const campo = el('input', {
+    class: 'campo', type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: 'cole aqui o Client ID',
+    value: m.clientId, onchange: (e) => mudarClientId(e.target.value),
+  });
+  const mudarClientId = (valor) => { salvarMusica({ clientId: valor.trim() }); renderAjustes(); };
+  const valido = /^[0-9a-f]{32}$/i.test(m.clientId);
+  return [
+    el('details', { class: 'passos-rotina', open: !m.clientId },
+      el('summary', { class: 'link-botao' }, 'Como criar o seu app no Spotify (5 min, uma vez)'),
+      el('ol', {},
+        el('li', {}, 'Abra developer.spotify.com/dashboard e entre com a sua conta.'),
+        el('li', {}, 'Create app → nome "Treino em Casa", descrição "Uso pessoal".'),
+        el('li', {}, 'Em Redirect URIs, cole exatamente o endereço abaixo e toque em Add.'),
+        el('li', {}, 'Marque "Web API", aceite os termos e salve.'),
+        el('li', {}, 'Copie o Client ID e cole no campo abaixo. O "Client secret" NÃO é usado: não copie.'),
+      ),
+      el('code', { class: 'endereco-retorno' }, retorno),
+      el('button', {
+        class: 'link-botao',
+        onclick: () => navigator.clipboard?.writeText(retorno).then(() => mostrarToast('Endereço copiado ✓'), () => {}),
+      }, 'Copiar endereço'),
+    ),
+    el('label', { class: 'rotulo-campo' }, 'Client ID'),
+    campo,
+    m.clientId && !valido ? el('p', { class: 'erro' }, 'O Client ID tem 32 letras/números. Confira se colou inteiro.') : null,
+    el('button', {
+      class: 'btn-secundario', disabled: !valido,
+      onclick: () => spotify.conectar(m.clientId).catch((e) => mostrarToast(`⚠️ ${e.message}`)),
+    }, 'Conectar ao Spotify'),
+    el('p', { class: 'card-meta' }, 'Se o login abrir numa aba do navegador, ao terminar volte para o app: ele já estará conectado.'),
+  ];
+}
+
+function seletorPlaylist(rotulo, chave, m) {
+  const atual = m[chave];
+  const select = el('select', {
+    class: 'campo',
+    onchange: (e) => {
+      const opcao = e.target.selectedOptions[0];
+      salvarMusica({ [chave]: e.target.value ? { uri: e.target.value, nome: opcao.textContent } : null });
+    },
+  },
+  el('option', { value: '' }, '— nenhuma —'),
+  atual ? el('option', { value: atual.uri, selected: true }, atual.nome) : null,
+  );
+  spotify.minhasPlaylists().then((lista) => {
+    preencher(select,
+      el('option', { value: '' }, '— nenhuma —'),
+      ...lista.map((p) => el('option', { value: p.uri, selected: p.uri === atual?.uri }, p.nome)),
+      atual && !lista.some((p) => p.uri === atual.uri) ? el('option', { value: atual.uri, selected: true }, atual.nome) : null,
+    );
+  }).catch(() => {});
+  return [el('label', { class: 'rotulo-campo' }, rotulo), select];
+}
+
+function campoFaixa(rotulo, chave, m) {
+  const atual = m[chave];
+  const info = el('p', { class: 'card-meta' }, atual ? `✓ ${atual.nome}` : 'No Spotify: ⋯ na música → Compartilhar → Copiar link.');
+  const campo = el('input', {
+    class: 'campo', type: 'url', autocomplete: 'off', placeholder: 'cole o link da música',
+    onchange: async (e) => {
+      const texto = e.target.value.trim();
+      if (!texto) return;
+      const link = spotify.lerLink(texto);
+      if (!link || link.tipo !== 'track') { info.textContent = '⚠️ Isso não parece link de uma música do Spotify.'; return; }
+      let nome = 'Música salva';
+      try { nome = (await spotify.faixa(link.id)) ?? nome; } catch { /* sem nome, tudo bem */ }
+      salvarMusica({ [chave]: { uri: link.uri, nome } });
+      renderAjustes();
+    },
+  });
+  return [
+    el('label', { class: 'rotulo-campo' }, rotulo), campo, info,
+    atual ? el('button', { class: 'link-botao', onclick: () => { salvarMusica({ [chave]: null }); renderAjustes(); } }, 'Remover') : null,
+  ];
+}
+
+/** Mostra se o Spotify está aberto e se o aparelho aceita controle de volume. */
+function blocoTeste() {
+  const saida = el('p', { class: 'card-meta' });
+  const testar = async () => {
+    saida.textContent = 'Testando…';
+    try {
+      const lista = await spotify.dispositivos();
+      const d = lista.find((x) => x.is_active) ?? lista[0];
+      saida.textContent = d
+        ? `✓ Achei: ${d.name} (${d.type}). Volume pelo app: ${d.supports_volume ? 'funciona ✓' : 'este aparelho não deixa — o resto funciona'}.`
+        : '⚠️ Nenhum aparelho. Abra o app do Spotify, dê play em qualquer música e teste de novo.';
+    } catch (e) {
+      saida.textContent = `⚠️ ${e.message}`;
+    }
+  };
+  return [el('button', { class: 'opcao', onclick: testar }, '🔎 Testar conexão'), saida];
 }
 
 function secao(titulo, descricao, ...conteudo) {

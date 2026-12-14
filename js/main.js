@@ -14,6 +14,7 @@ import { definirRefeicoes } from './refeicoes.js';
 import { definirTreinos } from './workouts.js';
 import { definirPersonalizados } from './catalogo.js';
 import { mostrarToast } from './ui.js';
+import { concluirLoginSeHouver } from './spotify.js';
 
 // Entrega aos módulos de cálculo o que está salvo (refeições e alimentos seus).
 // Isso precisa vir ANTES de desenhar qualquer tela.
@@ -27,7 +28,16 @@ registrarTela('historico', renderHistorico);
 registrarTela('ajustes', renderAjustes);
 registrarTela('refeicoes', renderRefeicoes);
 
+// Volta do login do Spotify (?code=...): limpa a URL antes de desenhar.
+const retornoSpotify = concluirLoginSeHouver();
+
 navegar();
+
+retornoSpotify.then((r) => {
+  if (!r) return;
+  mostrarToast(r.ok ? '🎵 Spotify conectado ✓' : `⚠️ ${r.erro}`, { duracao: 6000 });
+  navegar(); // redesenha Ajustes já conectado
+});
 
 // Falha ao salvar (armazenamento cheio etc.): avisa em vez de falhar calado.
 window.addEventListener('store:erro', (e) => mostrarToast(`⚠️ ${e.detail}`, { duracao: 8000 }));

@@ -698,3 +698,11 @@ body[data-fase="preparo"] { --acento: #8b7cff; --bg: #12101f; }
   background: #ffffff0d; color: inherit; border: 1px solid #6cc4ff; border-radius: 10px;
 }
 .nota-agua { margin: 4px 2px 12px; }
+
+/* ============================================================
+   v0.13 — música (Spotify)
+   ============================================================ */
+.endereco-retorno {
+  display: block; margin: 8px 0 4px; padding: 8px 10px; border-radius: 8px;
+  background: #ffffff0d; font-size: .85rem; word-break: break-all;
+}
