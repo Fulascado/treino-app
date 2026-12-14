@@ -56,6 +56,7 @@ Backup dos dados (no console): `__treino.exportar()`
 | `img/mapa-base.webp` | Ilustração do corpo (frente e costas), recortada, base do mapa muscular |
 | `js/spotify.js` | Login no Spotify (PKCE, sem segredo) e comandos (play, pausa, volume, playlists) |
 | `js/musica.js` | A trilha do treino: o que a música faz em cada fase (testado no validar) |
+| `js/tema.js` | Cores do app (Ajustes › Cor do app) |
 | `js/conquistas.js` | Sequência de semanas, progresso de carga e marcos silenciosos (puro, testado no validar) |
 | `js/mapa.js` | Mapa muscular em SVG (exercício e semana) |
 | `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
@@ -122,3 +123,13 @@ Redirect URI a cadastrar no painel: `https://fulascado.github.io/treino-app/`
 
 Quem toca é o app do Spotify no celular; o treino só manda comandos (~0,5–1 s de atraso).
 Se o Spotify não responder, o treino segue normal e um aviso aparece no fim.
+
+## Próximos passos (roadmap)
+
+| Ideia | Situação |
+|---|---|
+| Patentes do Sargento (Recruta → Soldado → Cabo → Sargento…, com falas novas por patente) | 🔜 planejado |
+| Gráfico peso × calorias (dentro do cartão de peso, no Histórico) | 💡 ideia |
+| Custo das refeições (preço por kg editável, custo do dia, marmita × pedir fora) | ⏸ desligado por enquanto |
+| Batimentos por Bluetooth (cinta cardíaca) | 💡 só se um dia houver o aparelho |
+| Migração para IndexedDB + push (Cloudflare) | 💡 ideia |

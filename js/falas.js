@@ -33,6 +33,7 @@ const FALAS = {
     metade:      [F('Metade.')],
     cincoMin:    [F('Cinco minutos. Já conta. Se quiser, continue.')],
     pausa:       [F('Pausado.')],
+    mais15:      [F('Mais quinze segundos. Respire fundo.'), F('Sem pressa. Recupere o fôlego.')],
     fim:         [F('Treino concluído. Mandou bem!')],
     encerrou:    [F('Valeu! Treino registrado.')],
     parouCedo:   [F('Tudo bem. Amanhã tem mais.')],
@@ -64,6 +65,10 @@ const FALAS = {
     ],
     cincoMin:  [F('Cinco minutos! Já conta. Mas soldado de verdade termina a missão!', 'cinco-minutos')],
     pausa:     [F('Pausa?! Tá bom. Mas eu tô de olho em você!', 'pausa')],
+    mais15: [
+      F('Quinze segundos, soldado. Respira fundo e volta mais forte!', 'mais15-1'),
+      F('Recupera o fôlego. Soldado esperto não quebra no meio da missão!', 'mais15-2'),
+    ],
     fim: [
       F('MISSÃO CUMPRIDA! Dispensado, soldado. Vai descansar!', 'fim-1'),
       F('Isso, soldado! Hoje você venceu o sofá!', 'fim-2'),

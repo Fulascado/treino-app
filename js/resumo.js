@@ -9,7 +9,7 @@ import { estimarGasto, JANELA_DIAS } from './calibracao.js';
 import { lerConfig, treinosDeHoje, todosOsPesos, totaisPorDia, treinoPorDia, chaveDia,
          todosOsTreinos, treinosDaSemana, metaSemanal, refeicoesDoDia } from './store.js';
 import { mensagemDoCoach, gruposRecentes, treinoPorRecuperacao, treinoPelaEnergia, GRUPOS,
-         semanaDoResumo, resumoSemanal, chaveSemana } from './coach.js';
+         semanaDoResumo, resumoSemanal, chaveSemana, sugestaoMaisLeve } from './coach.js';
 import { treinosAtuais, obterTreino } from './workouts.js';
 import { sugestaoDeCarga } from './progressao.js';
 import { progressoDeCarga } from './conquistas.js';
@@ -125,6 +125,8 @@ export function mensagemDeAgora(agora = new Date()) {
     sugestaoCarga: sugestaoDeCarga(todosOsTreinos(), config),
     tomPerfil: config.modoVoz,
     backup: estadoBackup(config, agora),
+    maisLeve: sugestaoMaisLeve(todosOsTreinos(), pt, agora),
+    leveDispensado: config.leveDispensado,
   });
 }
 

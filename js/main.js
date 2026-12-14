@@ -15,6 +15,8 @@ import { definirTreinos } from './workouts.js';
 import { definirPersonalizados } from './catalogo.js';
 import { mostrarToast } from './ui.js';
 import { concluirLoginSeHouver } from './spotify.js';
+import { aplicarTema } from './tema.js';
+import { lerConfig } from './store.js';
 
 // Entrega aos módulos de cálculo o que está salvo (refeições e alimentos seus).
 // Isso precisa vir ANTES de desenhar qualquer tela.
@@ -27,6 +29,8 @@ registrarTela('treinos', renderTreinos);
 registrarTela('historico', renderHistorico);
 registrarTela('ajustes', renderAjustes);
 registrarTela('refeicoes', renderRefeicoes);
+
+aplicarTema(lerConfig().tema);
 
 // Volta do login do Spotify (?code=...): limpa a URL antes de desenhar.
 const retornoSpotify = concluirLoginSeHouver();

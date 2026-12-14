@@ -9,7 +9,8 @@
   --superficie: #1a1d24;
   --texto: #f4f4f5;
   --suave: #a1a1aa;
-  --acento: #8b7cff;
+  --tema-acento: #8b7cff;     /* cor do app (Ajustes › Cor do app) */
+  --acento: var(--tema-acento);
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -168,7 +169,7 @@ button:active { transform: scale(.97); }
    HUB: telas com barra inferior
    ============================================================ */
 
-body[data-fase="app"] { --acento: #8b7cff; --bg: #0f1115; }
+body[data-fase="app"] { --acento: var(--tema-acento); --bg: #0f1115; }
 
 a { color: inherit; }
 .link { color: var(--acento); font-size: .95rem; }
@@ -262,7 +263,7 @@ a { color: inherit; }
   border: 2px solid transparent;
   border-radius: .8rem;
 }
-.opcao[aria-pressed="true"] { border-color: var(--acento); background: #8b7cff22; }
+.opcao[aria-pressed="true"] { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 13%, transparent); }
 .campo {
   width: 100%;
   padding: .9rem;
@@ -396,7 +397,7 @@ body[data-modo="foco"] .barra-nav { display: none; }
   border: 1.5px solid #ffffff26;
   border-radius: 999px;
 }
-.chip[aria-pressed="true"] { background: #8b7cff2e; border-color: var(--acento); }
+.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--acento) 18%, transparent); border-color: var(--acento); }
 .opcoes-3 { grid-template-columns: repeat(3, 1fr); }
 .total-ao-vivo { text-align: center; font-size: 1.05rem; }
 .btn-registrar { max-width: none; padding: 1rem; font-size: 1.15rem; }
@@ -469,7 +470,7 @@ body[data-modo="foco"] .barra-nav { display: none; }
 .link-botao {
   display: inline-block; align-self: flex-start;
   padding: .55rem .9rem; border-radius: .7rem;
-  background: #8b7cff1f;
+  background: color-mix(in srgb, var(--acento) 12%, transparent);
 }
 .erro { color: #f5b83d; }
 
@@ -571,7 +572,7 @@ button.link-botao { border: none; font: inherit; font-weight: 600; cursor: point
 }
 .btn-acao::-webkit-details-marker { display: none; }
 .estimar[open] { grid-column: 1 / -1; }
-.estimar[open] > summary { background: #8b7cff22; border-color: var(--acento); }
+.estimar[open] > summary { background: color-mix(in srgb, var(--acento) 13%, transparent); border-color: var(--acento); }
 .estimar .estimativas { margin-top: .8rem; }
 
 /* Registros dentro do momento: linhas leves, não cartões */
@@ -618,7 +619,7 @@ a.opcao { display: flex; justify-content: center; align-items: center; text-deco
 }
 .setas .mini { height: 1.6rem; min-width: 1.9rem; font-size: .85rem; }
 .mini:disabled { opacity: .3; }
-.mini[aria-pressed="true"] { border-color: var(--acento); background: #8b7cff22; }
+.mini[aria-pressed="true"] { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 13%, transparent); }
 .campo-seg { width: 4.2rem; padding: .5rem; text-align: right; }
 .aviso-perfil { color: #f5b83d; font-weight: 400; }
 .substitutos .chip { font-size: .85rem; }
@@ -636,7 +637,7 @@ a.opcao { display: flex; justify-content: center; align-items: center; text-deco
   color: var(--suave); background: transparent;
   border: 1px solid #ffffff1f; border-radius: 999px;
 }
-.pilula[aria-pressed="true"] { color: var(--texto); border-color: var(--acento); background: #8b7cff22; }
+.pilula[aria-pressed="true"] { color: var(--texto); border-color: var(--acento); background: color-mix(in srgb, var(--acento) 13%, transparent); }
 
 .coach { width: 100%; max-width: 420px; }
 .coach-cartao { display: flex; flex-direction: column; gap: .55rem; text-align: left; line-height: 1.45; }
@@ -652,7 +653,7 @@ a.opcao { display: flex; justify-content: center; align-items: center; text-deco
 /* ============================================================
    v0.12 — hábito e micro-recompensas
    ============================================================ */
-body[data-fase="preparo"] { --acento: #8b7cff; --bg: #12101f; }
+body[data-fase="preparo"] { --acento: var(--tema-acento); --bg: #12101f; }
 .carga-exercicio { min-height: 1.3em; font-size: 1.15rem; font-weight: 700; color: var(--texto); }
 .selo-conta {
   padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; font-weight: 700;
@@ -706,3 +707,31 @@ body[data-fase="preparo"] { --acento: #8b7cff; --bg: #12101f; }
   display: block; margin: 8px 0 4px; padding: 8px 10px; border-radius: 8px;
   background: #ffffff0d; font-size: .85rem; word-break: break-all;
 }
+
+/* ============================================================
+   v0.14 — cor do app (só o modo app; as cores das fases do
+   treino são sinal: amarelo aquece, vermelho trabalha, azul respira)
+   ============================================================ */
+html[data-tema="azul"]    { --tema-acento: #4da3ff; }
+html[data-tema="ciano"]   { --tema-acento: #22d3ee; }
+html[data-tema="verde"]   { --tema-acento: #3ddc97; }
+html[data-tema="laranja"] { --tema-acento: #ff9f43; }
+html[data-tema="rosa"]    { --tema-acento: #ff6fb5; }
+html[data-tema="dourado"] { --tema-acento: #f5c542; }
+
+.paleta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cor {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 4px; border-radius: 12px; border: 2px solid transparent;
+  background: #ffffff08; color: var(--suave); font-size: .8rem;
+}
+.cor-bolinha { width: 30px; height: 30px; border-radius: 50%; }
+.cor[aria-pressed="true"] { border-color: var(--acento); color: var(--texto); }
+
+/* +15 s de fôlego (descanso) */
+.btn-mais15 {
+  margin-top: 10px; padding: 12px 22px; border-radius: 999px;
+  border: 2px solid var(--acento); background: transparent; color: var(--acento);
+  font-size: 1.05rem; font-weight: 700;
+}
+.btn-mais15:disabled { opacity: .5; }

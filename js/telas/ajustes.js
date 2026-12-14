@@ -15,6 +15,7 @@ import { definirPersonalizados } from '../catalogo.js';
 import { $, el, preencher, mostrarToast } from '../ui.js';
 import * as spotify from '../spotify.js';
 import { lerDiario } from '../musica.js';
+import { TEMAS, aplicarTema } from '../tema.js';
 
 export function renderAjustes() {
   const config = lerConfig();
@@ -23,6 +24,17 @@ export function renderAjustes() {
     secaoPerfil(config.perfil),
     secaoTreino(config.treino),
     secaoLembrete(config.treino),
+
+    secao('🎨 Cor do app', 'Muda botões, abas e destaques. As cores do treino (amarelo, vermelho, azul) continuam as mesmas: são sinal de longe.',
+      el('div', { class: 'paleta' }, TEMAS.map((t) => {
+        const bolinha = el('span', { class: 'cor-bolinha' });
+        bolinha.style.background = t.cor; // CSSOM: permitido pela CSP
+        return el('button', {
+          class: 'cor', 'aria-pressed': String((config.tema ?? 'roxo') === t.id), 'aria-label': `Cor ${t.nome}`,
+          onclick: () => { salvarConfig({ tema: t.id }); aplicarTema(t.id); renderAjustes(); },
+        }, bolinha, t.nome);
+      })),
+    ),
 
     secao('🔊 Voz do treino', 'Toque numa opção para escolher e ouvir.',
       el('div', { class: 'opcoes-seg opcoes-3' },

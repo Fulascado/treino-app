@@ -152,6 +152,25 @@ export function resumoSemanal({ treinos, metaSemanal, diasComida, sugestaoCarga 
  *        resumo (ou null), resumoDispensado, recuperacao (ou null), sugestaoCarga (ou null),
  *        tomPerfil: 'sargento' | 'calmo' | 'mudo' }
  */
+/**
+ * O último treino pesou? Sinais: encerrou antes do fim, pediu +15 s três
+ * vezes ou mais, ou marcou "pesado" nos dois últimos. Devolve o que sugerir
+ * (o degrau mais leve que ainda não foi tentado) ou null.
+ */
+export function sugestaoMaisLeve(registros, perfilTreino, agora = new Date()) {
+  const ult = registros.at(-1);
+  if (!ult || agora - new Date(ult.data) > 7 * 864e5) return null;
+  const pen = registros.at(-2);
+  const motivo =
+    ult.completo === false ? 'você encerrou antes do fim'
+    : (ult.extras ?? 0) >= 3 ? `você pediu fôlego ${ult.extras} vezes`
+    : ult.sensacao === 'pesado' && pen?.sensacao === 'pesado' ? 'os dois últimos foram pesados'
+    : null;
+  if (!motivo) return null;
+  const tipo = perfilTreino?.nivel !== 'iniciante' ? 'nivel' : ult.modeloId !== 'minimo' ? 'treino' : 'energia';
+  return { motivo, tipo, chave: ult.id ?? ult.data };
+}
+
 export function mensagemDoCoach(ctx) {
   const sarg = ctx.tomPerfil === 'sargento';
 
@@ -166,6 +185,18 @@ export function mensagemDoCoach(ctx) {
   // 2. Resumo semanal.
   if (ctx.resumo && ctx.resumoDispensado !== ctx.resumo.chave) {
     return { id: 'resumo', emoji: '📊', titulo: ctx.resumo.titulo, linhas: ctx.resumo.linhas, exercicios: ctx.resumo.exercicios ?? [], dispensavel: ctx.resumo.chave };
+  }
+
+  // 2b. O último pesou: sugere um degrau mais leve (sem culpa, uma vez por treino).
+  const leve = ctx.maisLeve;
+  if (leve && ctx.leveDispensado !== leve.chave) {
+    const abre = sarg ? `No último, ${leve.motivo}. Soldado esperto ajusta a missão.` : `No último, ${leve.motivo}. Tudo bem: o corpo está se acostumando.`;
+    const porTipo = {
+      nivel: { texto: `${abre} Nível Iniciante até o fôlego chegar: exercícios mais fáceis, mesmo tempo.`, acao: { rotulo: 'Mudar para Iniciante', nivel: 'iniciante' } },
+      treino: { texto: `${abre} Hoje vai de Mínimo: terminar inteiro vale mais que parar no meio.`, acao: { rotulo: '▶ Mínimo', treinoId: 'minimo' } },
+      energia: { texto: `${abre} Antes do play, marque 🔋 Baixa: uma volta só. Terminar é o que conta.` },
+    };
+    return { id: 'leve', emoji: '🪶', titulo: 'Mais leve hoje?', ...porTipo[leve.tipo], dispensavel: leve.chave, campoDispensa: 'leveDispensado' };
   }
 
   // 3. Hora de treinar (30 min antes até 3 h depois do horário do perfil).

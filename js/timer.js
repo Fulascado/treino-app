@@ -18,6 +18,7 @@ export function criarPlayer(roteiro, { aoMudarEtapa, aoTick, aoFinalizar } = {})
   let restantePausadoMs = null;  // != null significa "pausado"
   let intervalo = null;
   let ultimoSegundo = null;
+  const extra = roteiro.map(() => 0);  // segundos somados a cada etapa (+15s no descanso)
 
   // Pré-calcula quantos segundos já passaram ao entrar em cada etapa.
   const inicioDaEtapa = [];
@@ -33,9 +34,13 @@ export function criarPlayer(roteiro, { aoMudarEtapa, aoTick, aoFinalizar } = {})
 
   /** Segundos de treino efetivamente decorridos (pausas não contam). */
   function decorrido() {
-    const etapa = roteiro[indice];
-    const feitoNaEtapa = etapa.segundos - Math.max(0, restanteMs()) / 1000;
+    const feitoNaEtapa = duracaoAtual() - Math.max(0, restanteMs()) / 1000;
     return inicioDaEtapa[indice] + feitoNaEtapa;
+  }
+
+  /** Duração da etapa atual, já contando os +15s. */
+  function duracaoAtual() {
+    return roteiro[indice].segundos + extra[indice];
   }
 
   function entrarNaEtapa(i, fim) {
@@ -64,7 +69,7 @@ export function criarPlayer(roteiro, { aoMudarEtapa, aoTick, aoFinalizar } = {})
     const segundo = Math.ceil((fimEtapa - agora) / 1000);
     if (segundo !== ultimoSegundo) {
       ultimoSegundo = segundo;
-      aoTick?.(segundo, roteiro[indice], decorrido());
+      aoTick?.(segundo, roteiro[indice], decorrido(), duracaoAtual());
     }
   }
 
@@ -72,6 +77,19 @@ export function criarPlayer(roteiro, { aoMudarEtapa, aoTick, aoFinalizar } = {})
     entrarNaEtapa(0, performance.now() + roteiro[0].segundos * 1000);
     tick();
     intervalo = setInterval(tick, TICK_MS);
+  }
+
+  /**
+   * Estica a etapa ATUAL (o descanso) em N segundos. As próximas só começam
+   * mais tarde; o tempo de treino decorrido continua correto.
+   */
+  function estender(segundos) {
+    extra[indice] += segundos;
+    for (let j = indice + 1; j < roteiro.length; j++) inicioDaEtapa[j] += segundos;
+    if (restantePausadoMs !== null) restantePausadoMs += segundos * 1000;
+    else fimEtapa += segundos * 1000;
+    ultimoSegundo = null;
+    if (intervalo !== null) tick();
   }
 
   function pausar() {
@@ -95,7 +113,7 @@ export function criarPlayer(roteiro, { aoMudarEtapa, aoTick, aoFinalizar } = {})
   }
 
   return {
-    iniciar, pausar, retomar, parar, decorrido,
+    iniciar, pausar, retomar, parar, decorrido, estender,
     get pausado() { return restantePausadoMs !== null; },
   };
 }

@@ -20,6 +20,7 @@ import { semanasSeguidas, progressoDeCarga, marcoAtingido } from '../js/conquist
 import { fala } from '../js/falas.js';
 import { criarControleMusica } from '../js/musica.js';
 import { lerLink } from '../js/spotify.js';
+import { sugestaoMaisLeve } from '../js/coach.js';
 import { mensagemDoCoach, treinoPorRecuperacao, gruposRecentes, treinoPelaEnergia, semanaDoResumo, resumoSemanal } from '../js/coach.js';
 
 const erros = [];
@@ -196,6 +197,26 @@ for (const p of perfis) {
     if (t === anterior) { erro('falas: repetiu a mesma fala duas vezes seguidas'); break; }
     anterior = t;
   }
+}
+
+// ---------- 5c2. Coach "mais leve" ----------
+{
+  const agora = new Date('2026-12-16T20:00');
+  const r = (extra) => ({ id: Math.random().toString(36), data: '2026-12-15T20:00:00Z', modeloId: 'normal', completo: true, sensacao: 'ok', extras: 0, ...extra });
+  const casos = [
+    [[r({ completo: false })], { nivel: 'intermediario' }, 'nivel'],
+    [[r({ completo: false })], { nivel: 'iniciante' }, 'treino'],
+    [[r({ completo: false, modeloId: 'minimo' })], { nivel: 'iniciante' }, 'energia'],
+    [[r({ extras: 3 })], { nivel: 'intermediario' }, 'nivel'],
+    [[r({ sensacao: 'pesado' }), r({ sensacao: 'pesado' })], { nivel: 'intermediario' }, 'nivel'],
+    [[r({ sensacao: 'ok' }), r({ sensacao: 'pesado' })], { nivel: 'intermediario' }, null],
+    [[r({ extras: 2 })], { nivel: 'intermediario' }, null],
+    [[r({ completo: false, data: '2026-12-01T20:00:00Z' })], { nivel: 'intermediario' }, null],
+  ];
+  casos.forEach(([regs, perfil, esperado], i) => {
+    const s2 = sugestaoMaisLeve(regs, perfil, agora);
+    if ((s2?.tipo ?? null) !== esperado) erro(`coach leve caso ${i}: deu ${s2?.tipo ?? null}, esperado ${esperado}`);
+  });
 }
 
 // ---------- 5d. Música (Spotify simulado) ----------

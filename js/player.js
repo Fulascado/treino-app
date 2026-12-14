@@ -37,6 +37,10 @@ let modoVoz = 'sargento';
 let energiaAtual = null;
 let musica = null;      // trilha do Spotify (v0.13); nunca bloqueia o treino
 let avisoMusica = null;
+let extras = 0;          // quantas vezes você pediu +15 s neste treino
+const MAIS_FOLEGO = 15;
+const LIMITE_EXTRAS_ETAPA = 2; // no máximo +30 s por descanso
+let extrasNaEtapa = 0;
 
 const f = (evento, ...args) => fala(modoVoz, evento, ...args);
 
@@ -64,6 +68,7 @@ export function iniciarTreino(treino, { energia = null } = {}) {
   mostrarSecao('treino');
 
   // Avisos da música só aparecem DEPOIS (no fim): na tela de treino nada cobre o botão de parar.
+  extras = 0;
   musica = criarControleMusica(config.musica, { aviso: (texto) => { avisoMusica = texto; } });
   avisoMusica = null;
   musica.inicio(totalSeg);
@@ -86,6 +91,10 @@ function aoMudarEtapa(etapa) {
   // Carga em destaque (só no descanso/preparo: é quando você monta ou pega o peso).
   $('carga-exercicio').textContent = etapa.tipo !== 'trabalho' ? textoCarga(ex) : '';
   musica?.etapa(etapa);
+  extrasNaEtapa = 0;
+  $('btn-mais15').hidden = etapa.tipo !== 'transicao';
+  $('btn-mais15').disabled = false;
+  $('btn-mais15').textContent = '＋15 s de fôlego';
 
   // Anel cheio no início da etapa, SEM animar a volta (senão ele
   // "rebobinaria" visivelmente de vazio para cheio).
@@ -113,10 +122,10 @@ function aoMudarEtapa(etapa) {
   }
 }
 
-function aoTick(restante, etapa, decorrido) {
+function aoTick(restante, etapa, decorrido, duracao = etapa.segundos) {
   $('contador').textContent = restante;
   // O anel esvazia junto com o tempo da etapa (transição de 1s no CSS).
-  $('anel-etapa').style.strokeDashoffset = String(CIRC_ETAPA * (1 - (restante - 1) / etapa.segundos));
+  $('anel-etapa').style.strokeDashoffset = String(CIRC_ETAPA * (1 - (restante - 1) / duracao));
   $('barra-progresso').style.width = `${(decorrido / totalSeg) * 100}%`;
   musica?.tick(restante, etapa, decorrido);
 
@@ -135,6 +144,21 @@ function aoTick(restante, etapa, decorrido) {
     ? 'Segure para encerrar (já conta ✓)'
     : `Segure para parar (conta em ${formatarTempo(MINIMO_PARA_CONTAR - decorrido)})`;
 }
+
+// ---------------- +15 s de fôlego (só no descanso) ----------------
+// Um toque estica o descanso sem pausar o treino. O app anota quantas vezes
+// você pediu: muitas vezes no mesmo treino = o coach sugere algo mais leve.
+$('btn-mais15').addEventListener('click', () => {
+  if (!player || player.pausado || extrasNaEtapa >= LIMITE_EXTRAS_ETAPA) return;
+  extrasNaEtapa++;
+  extras++;
+  totalSeg += MAIS_FOLEGO;
+  player.estender(MAIS_FOLEGO);
+  vibrar(30);
+  falar(f('mais15'), { interromper: true });
+  $('btn-mais15').disabled = extrasNaEtapa >= LIMITE_EXTRAS_ETAPA;
+  $('btn-mais15').textContent = extrasNaEtapa >= LIMITE_EXTRAS_ETAPA ? 'Respira… já vai' : '＋15 s de fôlego';
+});
 
 // Tocar em QUALQUER lugar pausa/continua.
 $('tela-treino').addEventListener('click', (evento) => {
@@ -190,9 +214,11 @@ function finalizar(completo) {
     return;
   }
 
+  $('btn-mais15').hidden = true;
   sessao = {
     duracaoSeg: Math.round(decorrido),
     completo,
+    extras,
     kcal: kcalProporcional(treinoAtual, lerConfig().perfil, decorrido, totalSeg),
   };
   falar(f(completo ? 'fim' : 'encerrou'), { interromper: true });

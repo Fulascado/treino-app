@@ -8,11 +8,11 @@ import { mensagemDeAgora, treinoDoBotao, energiaDeHoje } from '../resumo.js';
 import { intensidadeDeUso, mapaMuscular } from '../mapa.js';
 import { semanasSeguidas } from '../conquistas.js';
 import { cartaoSugestao } from './sugestao.js';
-import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia, salvarConfig, chaveDia } from '../store.js';
+import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia, salvarConfig, salvarPerfilTreino, chaveDia } from '../store.js';
 import { somar } from '../refeicoes.js';
 import { metasDeHoje } from '../resumo.js';
 import { iniciarTreino } from '../player.js';
-import { $, el, preencher, NIVEIS } from '../ui.js';
+import { $, el, preencher, NIVEIS, mostrarToast } from '../ui.js';
 
 export function renderInicio() {
   const feitos = treinosDaSemana().length;
@@ -131,10 +131,21 @@ function renderCoach() {
       onclick: () => iniciarTreino(obterTreino(m.acao.treinoId, lerConfig().treino), { energia: energiaDeHoje() }),
     }, m.acao.rotulo));
   }
+  if (m.acao?.nivel) {
+    corpo.push(el('button', {
+      class: 'btn-secundario',
+      onclick: () => {
+        salvarPerfilTreino({ nivel: m.acao.nivel });
+        salvarConfig({ [m.campoDispensa]: m.dispensavel });
+        mostrarToast('Nível Iniciante ✓ — dá para voltar em Ajustes › Seu treino');
+        renderInicio();
+      },
+    }, m.acao.rotulo));
+  }
   if (m.dispensavel) {
     corpo.push(el('button', {
       class: 'link-botao',
-      onclick: () => { salvarConfig({ resumoDispensado: m.dispensavel }); renderCoach(); },
+      onclick: () => { salvarConfig({ [m.campoDispensa ?? 'resumoDispensado']: m.dispensavel }); renderCoach(); },
     }, 'Dispensar'));
   }
 

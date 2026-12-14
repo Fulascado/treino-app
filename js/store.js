@@ -32,6 +32,8 @@ const CONFIG_PADRAO = {
   bipes: true,                // bipes de contagem no treino
   vibrar: true,               // vibração no 3-2-1 e no início da série
   ultimoBackup: null,         // data ISO do último "Baixar backup"
+  tema: 'roxo',               // cor do app (js/tema.js)
+  leveDispensado: null,       // coach "mais leve": treino (id) já dispensado
   energia: null,              // { dia, nivel: 'baixa' | 'normal' | 'alta' } — check-in de hoje
   resumoDispensado: null,     // chave da semana cujo resumo você fechou
   treino: {                   // perfil de TREINO: define o que o app sugere e adapta
@@ -145,10 +147,10 @@ export function chaveDia(data = new Date()) {
 
 // ---------------- Treinos ----------------
 
-export function salvarRegistroTreino({ modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal, exercicios, energia }) {
+export function salvarRegistroTreino({ modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal, exercicios, energia, extras = 0 }) {
   const estado = ler();
   // exercicios: ids que você FEZ (já adaptados) — base da memória de recuperação.
-  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal, exercicios, energia };
+  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal, exercicios, energia, extras };
   estado.registrosTreino.push(registro);
   gravar(estado);
   return registro;
