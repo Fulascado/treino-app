@@ -9,14 +9,15 @@ import { criarPlayer } from './timer.js';
 import { iniciarAudio, falar, bipe, definirPerfilVoz, definirBipes, precarregarAudios } from './voice.js';
 import { manterTelaLigada, liberarTela } from './wakelock.js';
 import { PERFIS_VOZ, fala, arquivosDoTreino } from './falas.js';
-import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig } from './store.js';
+import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig, todosOsTreinos } from './store.js';
+import { semanasSeguidas, marcoAtingido } from './conquistas.js';
 import { mostrarSecao, irPara } from './router.js';
 import { $, preencher, formatarTempo, fecharToast } from './ui.js';
 import { cartaoSugestao } from './telas/sugestao.js';
 
 const MINIMO_PARA_CONTAR = 5 * 60; // o "contrato dos 5 minutos"
 const CIRC_ETAPA = 2 * Math.PI * 54; // circunferência do anel do contador
-const ROTULOS = { aquecimento: 'Aquecimento', transicao: 'Prepare-se', trabalho: 'Vai!' };
+const ROTULOS = { preparo: 'Prepare-se', aquecimento: 'Aquecimento', transicao: 'A seguir', trabalho: 'Vai!' };
 
 const RECOMPENSAS = [
   'Banho quente, janta tranquila. O resto da noite é seu.',
@@ -55,6 +56,7 @@ export function iniciarTreino(treino, { energia = null } = {}) {
 
   avisouCincoMin = false;
   fecharToast(); // nenhum aviso pode cobrir o botão de parar
+  $('selo-conta').hidden = true;
   $('overlay-pausa').hidden = true;
   mostrarSecao('treino');
 
@@ -73,6 +75,8 @@ function aoMudarEtapa(etapa) {
   $('nome-exercicio').textContent = ex.nome;
   $('dica-exercicio').textContent = ex.dica ?? '';
   $('proximo').textContent = etapa.proximo ? `Depois: ${etapa.proximo.nome}` : 'Última!';
+  // Carga em destaque (só no descanso/preparo: é quando você monta ou pega o peso).
+  $('carga-exercicio').textContent = etapa.tipo !== 'trabalho' ? textoCarga(ex) : '';
 
   // Anel cheio no início da etapa, SEM animar a volta (senão ele
   // "rebobinaria" visivelmente de vazio para cheio).
@@ -82,7 +86,9 @@ function aoMudarEtapa(etapa) {
   anel.getBoundingClientRect(); // força o navegador a aplicar agora
   anel.style.transition = '';
 
-  if (etapa.tipo === 'aquecimento') {
+  if (etapa.tipo === 'preparo') {
+    falar(f(energiaAtual === 'baixa' ? 'inicioBaixa' : 'inicio'), { interromper: true });
+  } else if (etapa.tipo === 'aquecimento') {
     falar(f('aquecimento', ex.nome, etapa.segundos), { interromper: true });
   } else if (etapa.tipo === 'transicao') {
     if (etapa.inicioDaVolta) {
@@ -93,6 +99,7 @@ function aoMudarEtapa(etapa) {
     }
   } else if (etapa.tipo === 'trabalho') {
     bipe(1320, 0.3);
+    vibrar(200);
     falar(f('vai'), { interromper: true });
   }
 }
@@ -103,12 +110,15 @@ function aoTick(restante, etapa, decorrido) {
   $('anel-etapa').style.strokeDashoffset = String(CIRC_ETAPA * (1 - (restante - 1) / etapa.segundos));
   $('barra-progresso').style.width = `${(decorrido / totalSeg) * 100}%`;
 
-  if (restante >= 1 && restante <= 3) bipe(660, 0.1);
+  if (restante >= 1 && restante <= 3) { bipe(660, 0.1); vibrar(40); }
   if (etapa.tipo === 'trabalho' && restante === Math.floor(etapa.segundos / 2)) falar(f('metade'));
 
   if (!avisouCincoMin && decorrido >= MINIMO_PARA_CONTAR) {
     avisouCincoMin = true;
     falar(f('cincoMin'));
+    // O "contrato" foi cumprido: dali em diante, cada minuto é bônus.
+    $('selo-conta').hidden = false;
+    bipe(880, 0.12); setTimeout(() => bipe(1175, 0.18), 140);
   }
 
   $('texto-encerrar').textContent = decorrido >= MINIMO_PARA_CONTAR
@@ -174,6 +184,20 @@ function finalizar(completo) {
   mostrarSecao('fim');
 }
 
+// ---------------- Carga e vibração ----------------
+
+function textoCarga(ex) {
+  if (!ex?.carga) return '';
+  const { cargaHalterKg, pesoBarrinhaKg } = lerConfig();
+  const kg = cargaHalterKg + (pesoBarrinhaKg ?? 0);
+  return ex.carga === 'um' ? `🏋️ 1 halter · ${kg} kg` : `🏋️ 2 halteres · ${kg} kg cada`;
+}
+
+/** Vibração curta (Android). Liga/desliga em Ajustes. */
+function vibrar(ms) {
+  if (lerConfig().vibrar !== false && 'vibrate' in navigator) navigator.vibrate(ms);
+}
+
 // ---------------- Feedback e recompensa ----------------
 
 document.querySelectorAll('.btn-sensacao').forEach((botao) => {
@@ -196,6 +220,15 @@ function mostrarRecompensa() {
   const feitos = treinosDaSemana().length;
   const meta = metaSemanal();
   const faltam = meta - feitos;
+  const todos = todosOsTreinos();
+
+  // O avanço da semana, animado: o cérebro registra isso como recompensa.
+  $('progresso-semana').textContent = `${Math.max(0, feitos - 1)}/${meta} → ${feitos}/${meta}`;
+  const marco = marcoAtingido(todos);
+  const seguidas = semanasSeguidas(todos, meta);
+  const extra = [marco, seguidas >= 2 && feitos >= meta ? `🔥 ${seguidas} semanas seguidas na meta` : null].filter(Boolean).join(' · ');
+  $('marco').hidden = !extra;
+  $('marco').textContent = extra;
 
   $('msg-recompensa').textContent = RECOMPENSAS[Math.floor(Math.random() * RECOMPENSAS.length)];
   $('kcal-recompensa').textContent = sessao.kcal ? `🔥 ~${sessao.kcal} kcal gastas` : '';

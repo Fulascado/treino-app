@@ -52,6 +52,7 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/alimentos.js` | Catálogo de alimentos por porção caseira (TACO/rótulos) |
 | `js/refeicoes.js` | Suas refeições prontas, estimativas rápidas e cálculos |
 | `js/coach.js` | O coach: regras e fila de prioridade das mensagens (puro, testado no validar) |
+| `js/conquistas.js` | Sequência de semanas, progresso de carga e marcos silenciosos (puro, testado no validar) |
 | `js/mapa.js` | Mapa muscular em SVG (exercício e semana) |
 | `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
 | `sw.js` + `manifest.json` | PWA: instala como app e funciona offline |

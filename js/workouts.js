@@ -133,6 +133,9 @@ export function obterTreino(id, perfilTreino) {
  */
 export function montarRoteiro(treino) {
   const etapas = [];
+  // 5 s para pôr o celular no chão antes do primeiro exercício.
+  const primeiro = treino.aquecimento[0] ?? treino.circuito.exercicios[0];
+  if (primeiro) etapas.push({ tipo: 'preparo', segundos: 5, exercicio: primeiro });
   for (const e of treino.aquecimento) etapas.push({ tipo: 'aquecimento', segundos: e.segundos, exercicio: e });
 
   const { voltas, trabalho, transicao, exercicios } = treino.circuito;

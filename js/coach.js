@@ -145,7 +145,8 @@ export function resumoSemanal({ treinos, metaSemanal, diasComida, sugestaoCarga 
  *   3. É a sua hora 🎯 (janela em volta do horário do perfil)
  *   4. Recuperação (grupos das últimas 48 h)
  *   5. Sugestão de carga (2× Fácil / 2× Pesado)
- *   6. Progresso da semana
+ *   6. Lembrete de backup (14+ dias, ou nenhum com 7+ registros)
+ *   7. Progresso da semana
  *
  * ctx: { agora, treinosHoje, registrosTreino, horario, semana: { feitos, meta },
  *        resumo (ou null), resumoDispensado, recuperacao (ou null), sugestaoCarga (ou null),
@@ -197,7 +198,18 @@ export function mensagemDoCoach(ctx) {
     return { id: 'carga', emoji: ctx.sugestaoCarga.tipo === 'subir' ? '💪' : '🪶', titulo: 'Carga', texto: ctx.sugestaoCarga.texto, carga: true };
   }
 
-  // 6. Progresso da semana (sempre há algo útil e curto para dizer).
+  // 6. Backup: os dados só existem neste celular.
+  if (ctx.backup?.lembrar) {
+    return {
+      id: 'backup', emoji: '💾', titulo: 'Backup',
+      texto: ctx.backup.dias == null
+        ? `Você já tem ${ctx.backup.registros} registros e nenhum backup. Leva 5 segundos.`
+        : `Faz ${ctx.backup.dias} dias desde o último backup. Seus dados só existem neste celular.`,
+      acao: { rotulo: 'Ir para o backup', href: '#/ajustes' },
+    };
+  }
+
+  // 7. Progresso da semana (sempre há algo útil e curto para dizer).
   const { feitos, meta } = ctx.semana;
   const diaSemana = (ctx.agora.getDay() + 6) % 7; // 0 = segunda
   const diasRestantes = 7 - diaSemana;

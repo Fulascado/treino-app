@@ -20,6 +20,7 @@ import { MOMENTOS, ESTIMATIVAS_RAPIDAS, AJUSTES_RAPIDOS, PORCOES, rotuloPorcao,
          novaRefeicaoDePrato, itensDoPrato, selecaoPadrao, selecaoDoRegistro, alternar, gramasPadrao,
          itensDaSelecao, somar, montarRegistro, textoQtd } from '../refeicoes.js';
 import { buscarAlimento, buscar, medidasCaseiras, definirPersonalizados } from '../catalogo.js';
+import { ALIMENTOS } from '../alimentos.js';
 import { metasDeHoje } from '../resumo.js';
 import { salvarRegistroRefeicao, atualizarRegistroRefeicao, refeicoesDoDia, salvarPesosPadrao,
          removerRegistrosRefeicao, totaisPorDia, chaveDia, lerConfig, salvarConfig,
@@ -62,6 +63,8 @@ function telaDia() {
       metas ? null : el('a', { class: 'link-botao', href: '#/ajustes' }, 'Configurar metas →'),
       textoMediaSemana(),
     ),
+
+    metas ? ajudaProteina(metas.proteinaG - totais.proteina) : null,
 
     el('div', { class: 'atalhos' },
       el('button', {
@@ -109,6 +112,39 @@ function cartaoMomento(momento, registros, feitas, pesosPadrao) {
         blocoEstimar(momento.id),
       ),
     ),
+  );
+}
+
+// ---------------- Ajuda para fechar a proteína ----------------
+
+/**
+ * Faltando proteína, sugere QUANTIDADES dos seus alimentos (básicos e
+ * cadastrados por você), dos mais "proteicos por caloria" para baixo.
+ * Um toque abre o Montar prato já com o alimento e as gramas.
+ */
+function ajudaProteina(faltam) {
+  if (faltam < 15) return null;
+  const meus = lerAlimentosPersonalizados();
+  const candidatos = [...Object.entries(ALIMENTOS).map(([id, a]) => ({ id, ...a })), ...meus]
+    // Só alimentos de REFEIÇÃO (porção de 80 g ou mais): nada de "250 g de presunto".
+    .filter((a) => a.proteina >= 12 && a.porcaoG >= 80)
+    .sort((a, b) => b.proteina / b.kcal - a.proteina / a.kcal)
+    .slice(0, 3)
+    .map((a) => {
+      // O necessário para fechar, limitado a duas porções do alimento.
+      const gramas = Math.min(a.porcaoG * 2, Math.ceil((faltam / (a.proteina / 100)) / 5) * 5);
+      return { ...a, gramas, prot: Math.round((a.proteina * gramas) / 100), kcal: Math.round((a.kcal * gramas) / 100) };
+    });
+  if (!candidatos.length) return null;
+  const momento = momentoPelaHora();
+  return el('details', { class: 'card ajuda-proteina' },
+    el('summary', {}, `💡 Para fechar a proteína (faltam ${Math.round(faltam)} g)`),
+    el('div', { class: 'chips' },
+      candidatos.map((c) => el('button', {
+        class: 'chip',
+        onclick: () => { pratos[momento] = [{ id: c.id, gramas: c.gramas }]; location.hash = `#/refeicoes/montar/${momento}`; },
+      }, `${c.nome}: ${c.gramas} g → ${c.prot} g prot · ${c.kcal} kcal${c.prot < faltam - 2 ? ` (cobre ${c.prot} de ${Math.round(faltam)} g)` : ''}`))),
+    el('p', { class: 'card-meta' }, 'Toque para montar o prato com essa quantidade (dá para ajustar).'),
   );
 }
 

@@ -86,3 +86,43 @@ Enquanto não gravar estes, o app usa a voz do celular só neles.
 | preparar-rosca-direta | `[shouting] POSIÇÃO!! Rosca direta!` |
 | preparar-supino-no-chao | `[shouting] POSIÇÃO!! Supino no chão!` |
 | preparar-elevacao-pelvica | `[shouting] POSIÇÃO!! Elevação pélvica!` |
+
+---
+
+# NOVOS na v0.10 (exercícios para trocar e adaptar)
+
+Só são usados se você trocar um exercício ou se o seu perfil adaptar o treino. Até gravar, a voz do celular cobre.
+
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| aquecimento-marcha-estacionaria | `[shouting] MARCHA ESTACIONÁRIA!! [furious] Acorda esse corpo, soldado!!` |
+| aquecimento-polichinelo-sem-salto | `[shouting] POLICHINELO SEM SALTO!! [furious] Acorda esse corpo, soldado!!` |
+| preparar-agachamento-sumo | `[shouting] POSIÇÃO!! Agachamento sumô!` |
+| preparar-agachamento-bulgaro | `[shouting] POSIÇÃO!! Agachamento búlgaro!` |
+| preparar-passada-reversa | `[shouting] POSIÇÃO!! Passada reversa!` |
+| preparar-panturrilha-em-pe | `[shouting] POSIÇÃO!! Panturrilha em pé!` |
+| preparar-flexao-inclinada | `[shouting] POSIÇÃO!! Flexão inclinada!` |
+| preparar-elevacao-lateral | `[shouting] POSIÇÃO!! Elevação lateral!` |
+| preparar-triceps-frances | `[shouting] POSIÇÃO!! Tríceps francês!` |
+| preparar-remada-unilateral | `[shouting] POSIÇÃO!! Remada unilateral!` |
+| preparar-rosca-martelo | `[shouting] POSIÇÃO!! Rosca martelo!` |
+| preparar-crucifixo-inverso | `[shouting] POSIÇÃO!! Crucifixo inverso!` |
+| preparar-remada-curvada-com-barra | `[shouting] POSIÇÃO!! Remada curvada com barra!` |
+| preparar-super-homem | `[shouting] POSIÇÃO!! Super-homem!` |
+| preparar-prancha-lateral | `[shouting] POSIÇÃO!! Prancha lateral!` |
+| preparar-perdigueiro | `[shouting] POSIÇÃO!! Perdigueiro!` |
+| preparar-abdominal-curto | `[shouting] POSIÇÃO!! Abdominal curto!` |
+
+---
+
+# NOVOS na v0.12 (início do treino)
+
+Tocam nos 5 segundos de "Prepare-se". As de energia baixa tocam quando você escolhe 🔋 Baixa.
+
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| inicio-1 | `[shouting] EM POSIÇÃO, SOLDADO!! Cinco segundos!` |
+| inicio-2 | `[shouting] CELULAR NO CHÃO!! [furious] Começamos já!` |
+| inicio-baixa-1 | `[firm] Cansado e mesmo assim apareceu. [shouting] ISSO É DISCIPLINA, SOLDADO!` |
+| inicio-baixa-2 | `[firm] Hoje a missão é curta. [proud] O difícil você já fez: deu o play!` |
+| inicio-baixa-3 | `[shouting] Soldado cansado que treina VALE POR DOIS! Vamos!` |

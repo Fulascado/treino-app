@@ -12,6 +12,7 @@ import { mensagemDoCoach, gruposRecentes, treinoPorRecuperacao, treinoPelaEnergi
          semanaDoResumo, resumoSemanal, chaveSemana } from './coach.js';
 import { treinosAtuais, obterTreino } from './workouts.js';
 import { sugestaoDeCarga } from './progressao.js';
+import { progressoDeCarga } from './conquistas.js';
 
 /** Metas de hoje, já considerando o treino feito e a calibração aceita. */
 export function metasDeHoje() {
@@ -92,6 +93,8 @@ function montarResumo(agora, config) {
   }
   const carga = sugestaoDeCarga(todosOsTreinos(), config);
   const r = resumoSemanal({ treinos, metaSemanal: config.metaSemanal, diasComida, sugestaoCarga: carga?.texto });
+  const prog = progressoDeCarga(todosOsTreinos(), agora);
+  if (prog) r.linhas[0] += ` · carga ${prog.de} → ${prog.para} kg no mês 💪`;
   const atual = agora.getDay() === 0;
   return { ...r, exercicios: treinos.flatMap((t) => t.exercicios ?? []), chave: chaveSemana(inicio), titulo: atual ? 'Sua semana' : 'A semana que passou' };
 }
@@ -121,5 +124,17 @@ export function mensagemDeAgora(agora = new Date()) {
     recuperacao,
     sugestaoCarga: sugestaoDeCarga(todosOsTreinos(), config),
     tomPerfil: config.modoVoz,
+    backup: estadoBackup(config, agora),
   });
+}
+
+/** Lembrar do backup? 14+ dias desde o último, ou nenhum com 7+ registros. */
+function estadoBackup(config, agora) {
+  const registros = todosOsTreinos().length + refeicoesTotal();
+  const dias = config.ultimoBackup ? Math.floor((agora - new Date(config.ultimoBackup)) / 86_400_000) : null;
+  return { dias, registros, lembrar: dias == null ? registros >= 7 : dias >= 14 };
+}
+
+function refeicoesTotal() {
+  return Object.keys(totaisPorDia(3650)).length; // dias com refeição registrada
 }

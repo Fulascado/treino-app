@@ -16,6 +16,8 @@ import { TREINOS, montarRoteiro, duracaoTotal } from '../js/workouts.js';
 import { cargasPossiveis, montarLado, ANILHAS_PADRAO } from '../js/anilhas.js';
 import { kcalDoTreino, metasDoDia } from '../js/metabolismo.js';
 import { sugestaoDeCarga } from '../js/progressao.js';
+import { semanasSeguidas, progressoDeCarga, marcoAtingido } from '../js/conquistas.js';
+import { fala } from '../js/falas.js';
 import { mensagemDoCoach, treinoPorRecuperacao, gruposRecentes, treinoPelaEnergia, semanaDoResumo, resumoSemanal } from '../js/coach.js';
 
 const erros = [];
@@ -166,6 +168,32 @@ for (const p of perfis) {
   // Resumo: 3 linhas e grupo esquecido avisado.
   const r = resumoSemanal({ treinos: [{ duracaoSeg: 900, exercicios: ['agachamento-goblet'] }], metaSemanal: 3, diasComida: [] });
   if (r.linhas.length !== 3 || !r.linhas[2].includes('ficou de fora')) erro('coach: resumo semanal fora do formato');
+}
+
+// ---------- 5c. Conquistas e falas ----------
+{
+  const r = (iso, extra = {}) => ({ data: new Date(iso).toISOString(), duracaoSeg: 900, ...extra });
+  // Semanas (segunda a domingo): 3 semanas cheias seguidas + a atual ainda em andamento (1 treino).
+  const regs = [
+    r('2026-11-24T20:00'), r('2026-11-25T20:00'), r('2026-11-27T20:00'),
+    r('2026-12-01T20:00'), r('2026-12-02T20:00'), r('2026-12-04T20:00'),
+    r('2026-12-08T20:00'), r('2026-12-09T20:00'), r('2026-12-11T20:00'),
+    r('2026-12-15T20:00'),
+  ];
+  const n = semanasSeguidas(regs, 3, new Date('2026-12-16T12:00'));
+  if (n !== 3) erro(`conquistas: semanas seguidas deu ${n}, esperado 3 (semana atual em andamento não quebra)`);
+  if (semanasSeguidas(regs.slice(0, 6), 3, new Date('2026-12-16T12:00')) !== 0) erro('conquistas: semana vazia deveria quebrar a sequência');
+  const carga = progressoDeCarga([r('2026-12-01T20:00', { cargaHalterKg: 6 }), r('2026-12-10T20:00', { cargaHalterKg: 8 })], new Date('2026-12-16T12:00'));
+  if (carga?.de !== 6 || carga?.para !== 8) erro('conquistas: progresso de carga errado');
+  if (!marcoAtingido(Array(10).fill(r('2026-12-01T20:00')))?.includes('10º')) erro('conquistas: marco do 10º treino não apareceu');
+  if (marcoAtingido(Array(11).fill(r('2026-12-01T20:00')))) erro('conquistas: 11º treino não é marco');
+  // Falas nunca repetem duas vezes seguidas.
+  let anterior = null;
+  for (let i = 0; i < 50; i++) {
+    const t = fala('sargento', 'vai').texto;
+    if (t === anterior) { erro('falas: repetiu a mesma fala duas vezes seguidas'); break; }
+    anterior = t;
+  }
 }
 
 // ---------- 6. Áudios do sargento que ainda faltam (informativo) ----------

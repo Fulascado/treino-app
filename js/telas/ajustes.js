@@ -34,6 +34,10 @@ export function renderAjustes() {
         class: 'opcao', 'aria-pressed': String(config.bipes !== false),
         onclick: () => { salvarConfig({ bipes: config.bipes === false }); renderAjustes(); },
       }, config.bipes !== false ? '🔔 Bipes de contagem ligados' : '🔕 Bipes desligados'),
+      el('button', {
+        class: 'opcao', 'aria-pressed': String(config.vibrar !== false),
+        onclick: () => { salvarConfig({ vibrar: config.vibrar === false }); renderAjustes(); },
+      }, config.vibrar !== false ? '📳 Vibração no 3-2-1 ligada' : '📴 Vibração desligada'),
     ),
 
     secao('🏋️ Carga dos halteres', 'Quanto de anilha em CADA halter. O app mostra como montar.',
@@ -61,7 +65,7 @@ export function renderAjustes() {
           }, String(n)))),
     ),
 
-    secao('💾 Backup', 'Seus dados ficam só neste celular. Baixe uma cópia de vez em quando (e guarde no Drive, por exemplo).',
+    secao('💾 Backup', `Seus dados ficam só neste celular. ${config.ultimoBackup ? `Último backup: ${new Date(config.ultimoBackup).toLocaleDateString('pt-BR')}.` : 'Você ainda não fez nenhum backup.'}`,
       el('div', { class: 'opcoes-seg' },
         el('button', { class: 'opcao', onclick: baixarBackup }, '⬇️ Baixar backup'),
         el('button', { class: 'opcao', onclick: () => $('arquivo-backup').click() }, '⬆️ Restaurar'),
@@ -248,4 +252,6 @@ function baixarBackup() {
   const link = el('a', { href: url, download: `treino-backup-${new Date().toISOString().slice(0, 10)}.json` });
   link.click();
   URL.revokeObjectURL(url);
+  salvarConfig({ ultimoBackup: new Date().toISOString() });
+  mostrarToast('Backup baixado ✓ — guarde no Drive ou mande para você mesmo');
 }

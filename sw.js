@@ -10,7 +10,7 @@
 // A cada versão publicada, mude VERSAO: o cache antigo é apagado.
 // ============================================================
 
-const VERSAO = 'v0.11.0';
+const VERSAO = 'v0.12.0';
 const CACHE = `treino-${VERSAO}`;
 
 // O "esqueleto" do app: baixado na instalação para abrir offline.
@@ -20,7 +20,7 @@ const ESQUELETO = [
   './js/timer.js', './js/voice.js', './js/falas.js', './js/wakelock.js',
   './js/workouts.js', './js/exercicios.js', './js/anilhas.js', './js/metabolismo.js',
   './js/alimentos.js', './js/refeicoes.js', './js/progressao.js',
-  './js/calibracao.js', './js/resumo.js', './js/catalogo.js', './js/dados/taco.js', './js/coach.js', './js/mapa.js',
+  './js/calibracao.js', './js/resumo.js', './js/catalogo.js', './js/dados/taco.js', './js/coach.js', './js/mapa.js', './js/conquistas.js',
   './js/telas/inicio.js', './js/telas/treinos.js', './js/telas/refeicoes.js',
   './js/telas/historico.js', './js/telas/ajustes.js', './js/telas/sugestao.js',
   './icons/icon-192.png', './icons/icon-512.png',

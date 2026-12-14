@@ -30,6 +30,8 @@ const CONFIG_PADRAO = {
   pesosPadrao: {},            // { almoco: { frango: 150, arroz: 120 } } — seus pesos reais
   calibracao: null,           // { gastoRotina, gastoTotal, dia } — gasto medido pelos seus dados
   bipes: true,                // bipes de contagem no treino
+  vibrar: true,               // vibração no 3-2-1 e no início da série
+  ultimoBackup: null,         // data ISO do último "Baixar backup"
   energia: null,              // { dia, nivel: 'baixa' | 'normal' | 'alta' } — check-in de hoje
   resumoDispensado: null,     // chave da semana cujo resumo você fechou
   treino: {                   // perfil de TREINO: define o que o app sugere e adapta

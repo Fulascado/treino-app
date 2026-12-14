@@ -4,6 +4,7 @@
 
 import { todosOsTreinos, treinosDaSemana, todosOsPesos, salvarPeso, lerConfig, salvarConfig, chaveDia } from '../store.js';
 import { calibracaoAtual } from '../resumo.js';
+import { semanasSeguidas, progressoDeCarga } from '../conquistas.js';
 import { formatarKcal } from '../metabolismo.js';
 import { $, el, preencher, mostrarToast, NIVEIS, SENSACOES } from '../ui.js';
 
@@ -26,6 +27,7 @@ export function renderHistorico() {
       estatistica(minutos, 'minutos'),
       estatistica(kcal.toLocaleString('pt-BR'), 'kcal gastas'),
     ),
+    notaEvolucao(todos),
     el('h3', {}, 'Treinos'),
     ...[...todos].reverse().map((r) =>
       el('div', { class: 'card linha-historico' },
@@ -130,4 +132,16 @@ function botaoVoltarFormula() {
     class: 'opcao',
     onclick: () => { salvarConfig({ calibracao: null }); mostrarToast('Metas voltaram para a fórmula'); renderHistorico(); },
   }, 'Voltar à fórmula');
+}
+
+/** Prova de evolução: sequência de semanas e carga que subiu. */
+function notaEvolucao(todos) {
+  const { metaSemanal } = lerConfig();
+  const seguidas = semanasSeguidas(todos, metaSemanal);
+  const carga = progressoDeCarga(todos, new Date(), 30);
+  const linhas = [
+    seguidas >= 1 ? `🔥 ${seguidas} semana(s) seguida(s) batendo a meta de ${metaSemanal}` : null,
+    carga ? `💪 Sua carga subiu de ${carga.de} kg para ${carga.para} kg neste mês` : null,
+  ].filter(Boolean);
+  return linhas.length ? el('div', { class: 'card evolucao' }, linhas.map((l) => el('p', {}, l))) : null;
 }

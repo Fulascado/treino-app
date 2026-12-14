@@ -6,6 +6,7 @@
 import { obterTreino, minutosDoTreino } from '../workouts.js';
 import { mensagemDeAgora, treinoDoBotao, energiaDeHoje } from '../resumo.js';
 import { intensidadeDeUso, mapaMuscular } from '../mapa.js';
+import { semanasSeguidas } from '../conquistas.js';
 import { cartaoSugestao } from './sugestao.js';
 import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia, salvarConfig, chaveDia } from '../store.js';
 import { somar } from '../refeicoes.js';
@@ -25,6 +26,8 @@ export function renderInicio() {
   $('anel-progresso').closest('.anel-wrap').classList.toggle('completo', feitos >= meta);
 
   renderSemana();
+  const seguidas = semanasSeguidas(todosOsTreinos(), meta);
+  $('sequencia').textContent = seguidas >= 1 ? `🔥 ${seguidas} semana${seguidas > 1 ? 's' : ''} seguida${seguidas > 1 ? 's' : ''} na meta` : '';
 
   $('saudacao').textContent = saudacao();
   renderEnergia();
@@ -121,6 +124,7 @@ function renderCoach() {
     corpo.push(el('div', { class: 'coach-mapa' }, mapaMuscular(intensidadeDeUso(m.exercicios), { titulo: 'Músculos trabalhados na semana' })));
   }
   if (m.carga) corpo.push(cartaoSugestao(renderInicio));
+  if (m.acao?.href) corpo.push(el('a', { class: 'link-botao', href: m.acao.href }, m.acao.rotulo));
   if (m.acao?.treinoId) {
     corpo.push(el('button', {
       class: 'btn-secundario',

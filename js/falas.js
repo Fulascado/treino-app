@@ -37,6 +37,12 @@ const FALAS = {
     encerrou:    [F('Valeu! Treino registrado.')],
     parouCedo:   [F('Tudo bem. Amanhã tem mais.')],
     teste:       [F('Oi. Eu vou te acompanhar no treino.')],
+    inicio:      [F('Prepare-se. Começamos em cinco segundos.'), F('Bora começar. Celular no chão, respira.')],
+    inicioBaixa: [
+      F('Dia difícil, e mesmo assim você deu o play. Isso já é o mais importante.'),
+      F('Hoje é leve. Só oito minutos, sem pressa.'),
+      F('Cansado e aqui mesmo assim. Vamos devagar.'),
+    ],
   },
 
   sargento: {
@@ -65,6 +71,16 @@ const FALAS = {
     encerrou:  [F('Recuo autorizado! Treino registrado, soldado.', 'encerrou')],
     parouCedo: [F('Recuando, soldado?! Amanhã eu te quero aqui de novo!', 'parou-cedo')],
     teste:     [F('ATENÇÃO, SOLDADO! A partir de hoje, quem manda nesse treino sou eu!', 'teste')],
+    inicio: [
+      F('Em posição, soldado! Cinco segundos!', 'inicio-1'),
+      F('Celular no chão! Começamos já!', 'inicio-2'),
+    ],
+    // Energia baixa: o sargento reconhece o esforço de ter começado.
+    inicioBaixa: [
+      F('Cansado e mesmo assim apareceu. Isso é disciplina, soldado!', 'inicio-baixa-1'),
+      F('Hoje a missão é curta. O difícil você já fez: deu o play!', 'inicio-baixa-2'),
+      F('Soldado cansado que treina vale por dois. Vamos!', 'inicio-baixa-3'),
+    ],
   },
 };
 
@@ -73,10 +89,17 @@ function listaDe(perfil, evento, args) {
   return typeof banco === 'function' ? banco(...args) : banco;
 }
 
-/** Sorteia uma fala { texto, arquivo } do perfil para o evento. */
+// Última fala sorteada por evento: nunca repetir a mesma duas vezes seguidas.
+const ultima = {};
+
+/** Sorteia uma fala { texto, arquivo } do perfil para o evento (sem repetir a anterior). */
 export function fala(perfil, evento, ...args) {
   const lista = listaDe(perfil, evento, args);
-  return lista[Math.floor(Math.random() * lista.length)];
+  const chave = `${perfil}:${evento}`;
+  const opcoes = lista.length > 1 ? lista.filter((f) => f.texto !== ultima[chave]) : lista;
+  const escolhida = opcoes[Math.floor(Math.random() * opcoes.length)];
+  ultima[chave] = escolhida.texto;
+  return escolhida;
 }
 
 /**
