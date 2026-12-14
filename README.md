@@ -52,6 +52,8 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/alimentos.js` | Catálogo de alimentos por porção caseira (TACO/rótulos) |
 | `js/refeicoes.js` | Suas refeições prontas, estimativas rápidas e cálculos |
 | `js/coach.js` | O coach: regras e fila de prioridade das mensagens (puro, testado no validar) |
+| `js/dados/mapa-formas.js` | Contorno de cada grupo muscular do mapa (gerado por `scripts/gerar-mapa.py`) |
+| `img/mapa-base.webp` | Ilustração do corpo (frente e costas), recortada, base do mapa muscular |
 | `js/conquistas.js` | Sequência de semanas, progresso de carga e marcos silenciosos (puro, testado no validar) |
 | `js/mapa.js` | Mapa muscular em SVG (exercício e semana) |
 | `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
@@ -94,3 +96,15 @@ Confere: alimentos com fonte e valores fisicamente possíveis, refeições e tre
 - **TACO** — Tabela Brasileira de Composição de Alimentos, 4ª ed. revisada e ampliada. NEPA/UNICAMP, 2011. A publicação permite a reprodução desde que a fonte seja citada.
 - **IBGE** — Pesquisa de Orçamentos Familiares 2008-2009: Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil.
 - Dados processados extraídos do pacote [taco-br-mcp](https://github.com/ianhudsonai/taco-br-mcp) (MIT), a partir de [brolesi/taco](https://github.com/brolesi/taco).
+
+## Mapa muscular (ilustração)
+
+A figura base foi gerada no Gemini (Nano Banana): frente e costas, nenhum músculo destacado,
+fundo liso `#1a1d24`, sem texto. O app não usa a imagem "acesa": ele desenha por cima o contorno
+de cada grupo e acende com brilho conforme o treino.
+
+Para trocar a ilustração:
+1. `python3 scripts/gerar-mapa.py nova.jpg --rotulos` → abre `rotulos.png` com o número de cada músculo.
+2. Atualize a tabela `GRUPOS` no script com os números novos.
+3. `python3 scripts/gerar-mapa.py nova.jpg` → gera `img/mapa-base.webp` e `js/dados/mapa-formas.js`.
+4. Como imagens ficam em cache permanente, **mude o nome do arquivo** (ex.: `mapa-base-2.webp`) ou a `VERSAO` do `sw.js`.

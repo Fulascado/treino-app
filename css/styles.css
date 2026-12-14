@@ -646,10 +646,8 @@ a.opcao { display: flex; justify-content: center; align-items: center; text-deco
 .coach-linhas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
 .coach-mapa, .ex-mapa { display: flex; justify-content: center; }
 .mapa { width: 100%; max-width: 260px; height: auto; }
-.mapa-base { fill: #ffffff0a; }
-.mapa-musculo { fill: #ffffff14; stroke: #0f1115; stroke-width: 1; }
-.mapa-musculo.ativo { fill: var(--acento); }
-.mapa-rotulo { fill: var(--suave); font-size: 9px; }
+.mapa-musculo { fill: var(--acento); }
+.mapa-rotulo { fill: var(--suave); font-size: 30px; }
 
 /* ============================================================
    v0.12 — hábito e micro-recompensas

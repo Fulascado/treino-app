@@ -10,7 +10,7 @@
 // A cada versão publicada, mude VERSAO: o cache antigo é apagado.
 // ============================================================
 
-const VERSAO = 'v0.12.0';
+const VERSAO = 'v0.12.1';
 const CACHE = `treino-${VERSAO}`;
 
 // O "esqueleto" do app: baixado na instalação para abrir offline.
@@ -23,6 +23,7 @@ const ESQUELETO = [
   './js/calibracao.js', './js/resumo.js', './js/catalogo.js', './js/dados/taco.js', './js/coach.js', './js/mapa.js', './js/conquistas.js',
   './js/telas/inicio.js', './js/telas/treinos.js', './js/telas/refeicoes.js',
   './js/telas/historico.js', './js/telas/ajustes.js', './js/telas/sugestao.js',
+  './img/mapa-base.webp', './js/dados/mapa-formas.js',
   './icons/icon-192.png', './icons/icon-512.png',
 ];
 
@@ -47,7 +48,7 @@ self.addEventListener('fetch', (evento) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
   const caminho = new URL(req.url).pathname;
-  if (/\.(mp3|png)$/.test(caminho)) {
+  if (/\.(mp3|png|webp)$/.test(caminho)) {
     evento.respondWith(cachePrimeiro(req));
   } else {
     evento.respondWith(redePrimeiro(req));
