@@ -178,6 +178,7 @@ document.querySelectorAll('.btn-sensacao').forEach((botao) => {
     salvarRegistroTreino({
       modeloId: treinoAtual.id,
       nivel: treinoAtual.nivel,
+      nome: treinoAtual.nome,
       cargaHalterKg: lerConfig().cargaHalterKg,
       ...sessao,
       sensacao: botao.dataset.sensacao,

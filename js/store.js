@@ -29,6 +29,12 @@ const CONFIG_PADRAO = {
   sugestaoDispensadaEm: null, // id do treino em que você disse "manter carga"
   pesosPadrao: {},            // { almoco: { frango: 150, arroz: 120 } } — seus pesos reais
   calibracao: null,           // { gastoRotina, gastoTotal, dia } — gasto medido pelos seus dados
+  treino: {                   // perfil de TREINO: define o que o app sugere e adapta
+    equipamentos: ['halteres', 'barra', 'corda', 'cadeira'],
+    nivel: 'intermediario',   // 'iniciante' troca exercícios pela versão mais fácil
+    evitarImpacto: false,     // tira saltos e corda
+    horario: '19:30',         // hora habitual do treino (lembrete e mensagens)
+  },
 };
 
 const ESTADO_INICIAL = {
@@ -39,6 +45,7 @@ const ESTADO_INICIAL = {
   registrosPeso: [],          // [{ dia, kg }] — no máximo 1 por dia
   refeicoesProntas: null,     // null = usar as de fábrica (refeicoes.js); depois de editar, a lista completa
   alimentosPersonalizados: [], // [{ id, nome, porcao, porcaoG, kcal, proteina }] — por 100 g, cadastrados pelo rótulo
+  treinosSalvos: null,        // null = usar os de fábrica (workouts.js); depois de editar, a lista completa
 };
 
 let cache = null; // o estado já lido fica aqui até a próxima gravação
@@ -55,12 +62,14 @@ function normalizar(salvo = {}) {
       perfil: { ...CONFIG_PADRAO.perfil, ...config.perfil },
       anilhas: { ...ANILHAS_PADRAO, ...config.anilhas },
       pesosPadrao: { ...config.pesosPadrao },
+      treino: { ...CONFIG_PADRAO.treino, ...config.treino },
     },
     registrosTreino: Array.isArray(salvo.registrosTreino) ? salvo.registrosTreino : [],
     registrosRefeicao: Array.isArray(salvo.registrosRefeicao) ? salvo.registrosRefeicao : [],
     registrosPeso: Array.isArray(salvo.registrosPeso) ? salvo.registrosPeso : [],
     refeicoesProntas: Array.isArray(salvo.refeicoesProntas) ? salvo.refeicoesProntas : null,
     alimentosPersonalizados: Array.isArray(salvo.alimentosPersonalizados) ? salvo.alimentosPersonalizados : [],
+    treinosSalvos: Array.isArray(salvo.treinosSalvos) ? salvo.treinosSalvos : null,
   };
 }
 
@@ -118,9 +127,9 @@ export function chaveDia(data = new Date()) {
 
 // ---------------- Treinos ----------------
 
-export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal }) {
+export function salvarRegistroTreino({ modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal }) {
   const estado = ler();
-  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal };
+  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal };
   estado.registrosTreino.push(registro);
   gravar(estado);
   return registro;
@@ -183,6 +192,24 @@ export function totaisPorDia(ultimosDias = 7) {
     porDia[r.dia].proteina += r.proteina;
   }
   return porDia;
+}
+
+// ---------------- Treinos editados ----------------
+
+export const lerTreinosSalvos = () => ler().treinosSalvos;
+
+export function salvarTreinos(lista) {
+  const estado = ler();
+  estado.treinosSalvos = lista;
+  gravar(estado);
+}
+
+/** Atualiza campos do perfil de treino, ex.: salvarPerfilTreino({ evitarImpacto: true }) */
+export function salvarPerfilTreino(parcial) {
+  const estado = ler();
+  estado.config.treino = { ...estado.config.treino, ...parcial };
+  gravar(estado);
+  return estado.config.treino;
 }
 
 // ---------------- Refeições prontas e alimentos seus ----------------

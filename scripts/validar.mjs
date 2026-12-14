@@ -8,7 +8,10 @@ import { ALIMENTOS } from '../js/alimentos.js';
 import { TACO } from '../js/dados/taco.js';
 import { buscarAlimento, buscar } from '../js/catalogo.js';
 import { REFEICOES, ESTIMATIVAS_RAPIDAS, selecaoPadrao, itensDaSelecao, somar } from '../js/refeicoes.js';
-import { EXERCICIOS } from '../js/exercicios.js';
+import { EXERCICIOS, EQUIPAMENTOS, permitido, substitutos } from '../js/exercicios.js';
+import { TREINOS_PADRAO, adaptar } from '../js/workouts.js';
+import { slug } from '../js/falas.js';
+import { existsSync } from 'node:fs';
 import { TREINOS, montarRoteiro, duracaoTotal } from '../js/workouts.js';
 import { cargasPossiveis, montarLado, ANILHAS_PADRAO } from '../js/anilhas.js';
 import { kcalDoTreino, metasDoDia } from '../js/metabolismo.js';
@@ -71,6 +74,32 @@ for (const [nivel, t] of Object.entries(TREINOS)) {
   if (porMin <= 0) erro(`treino "${nivel}": gasto zerado`);
 }
 
+// ---------- 3b. Catálogo de exercícios e adaptação ao perfil ----------
+const CATS = ['aquecimento', 'cardio', 'pernas', 'empurrar', 'puxar', 'core'];
+for (const [id, e] of Object.entries(EXERCICIOS)) {
+  if (!CATS.includes(e.categoria)) erro(`exercício "${id}": categoria inválida "${e.categoria}"`);
+  for (const r of e.requer ?? []) if (!EQUIPAMENTOS[r]) erro(`exercício "${id}": equipamento desconhecido "${r}"`);
+  if (e.regressao && !EXERCICIOS[e.regressao]) erro(`exercício "${id}": regressão "${e.regressao}" não existe`);
+  if (slug(e.nome) !== id) aviso(`exercício "${id}": o nome "${e.nome}" gera o áudio "${slug(e.nome)}" (diferente do id)`);
+  if (!e.passos?.length || !e.erros?.length || !e.facilitar) erro(`exercício "${id}": falta passo a passo, erros ou versão fácil`);
+}
+// Perfis extremos: todo treino padrão continua com exercícios no circuito e no aquecimento.
+const perfisTreino = [
+  { equipamentos: [], nivel: 'iniciante', evitarImpacto: true },
+  { equipamentos: ['halteres'], nivel: 'intermediario', evitarImpacto: true },
+  { equipamentos: Object.keys(EQUIPAMENTOS), nivel: 'intermediario', evitarImpacto: false },
+];
+for (const pt of perfisTreino) {
+  for (const t of TREINOS_PADRAO) {
+    const { compacto } = adaptar(t, pt);
+    if (compacto.circuito.exercicios.length < 3) erro(`treino "${t.id}" com equipamentos [${pt.equipamentos}] ficou com só ${compacto.circuito.exercicios.length} exercício(s)`);
+    if (compacto.aquecimento.length === 0) erro(`treino "${t.id}" ficou sem aquecimento`);
+    for (const id of [...compacto.circuito.exercicios, ...compacto.aquecimento.map((a) => a.id)]) {
+      if (!permitido(id, pt)) erro(`treino "${t.id}": "${id}" sobrou fora do perfil`);
+    }
+  }
+}
+
 // ---------- 4. Anilhas: toda carga sugerida é montável ----------
 const cargas = cargasPossiveis(ANILHAS_PADRAO);
 for (const kg of cargas) if (!montarLado(kg, ANILHAS_PADRAO)) erro(`carga ${kg} kg listada mas não montável`);
@@ -93,6 +122,15 @@ for (const p of perfis) {
   if (m.metaKcal < m.basal) erro(`perfil ${p.pesoKg} kg: meta abaixo do basal`);
   if (m.proteinaG < 60 || m.proteinaG > 250) erro(`perfil ${p.pesoKg} kg: proteína ${m.proteinaG} g fora do razoável`);
 }
+
+// ---------- 6. Áudios do sargento que ainda faltam (informativo) ----------
+const faltando = [];
+const temAudio = (nome) => existsSync(new URL(`../audio/sargento/${nome}.mp3`, import.meta.url));
+for (const [id, e] of Object.entries(EXERCICIOS)) {
+  const nome = ['aquecimento', 'cardio'].includes(e.categoria) ? `aquecimento-${slug(e.nome)}` : `preparar-${slug(e.nome)}`;
+  if (!temAudio(nome)) faltando.push(nome);
+}
+if (faltando.length) console.log(`🔈 ${faltando.length} áudio(s) do sargento ainda não gravados (a voz do celular cobre): ${faltando.join(', ')}`);
 
 // ---------- Resultado ----------
 for (const a of avisos) console.log(`⚠️  ${a}`);

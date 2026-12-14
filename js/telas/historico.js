@@ -30,7 +30,7 @@ export function renderHistorico() {
     ...[...todos].reverse().map((r) =>
       el('div', { class: 'card linha-historico' },
         el('div', {},
-          el('strong', {}, NIVEIS[r.nivel] ?? r.nivel),
+          el('strong', {}, r.nome ?? NIVEIS[r.nivel] ?? r.nivel),
           el('span', { class: 'card-meta' },
             new Date(r.data).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }),
             ` · ${Math.round(r.duracaoSeg / 60)} min`,

@@ -345,8 +345,14 @@ function textoMediaSemana() {
 // O prato em construção sobrevive se você sair para cadastrar um alimento e voltar.
 const pratos = {};
 
+/** "agora" (atalho do ícone): escolhe o momento pela hora do dia. */
+function momentoPelaHora() {
+  const h = new Date().getHours();
+  return h < 10 ? 'manha' : h < 15 ? 'almoco' : h < 18 ? 'tarde' : h < 22 ? 'jantar' : 'extra';
+}
+
 function telaMontar(momentoId = 'extra') {
-  const momento = nomeMomento(momentoId);
+  const momento = nomeMomento(momentoId === 'agora' ? momentoPelaHora() : momentoId);
   const prato = (pratos[momento.id] ??= []);
   const resultados = el('div', { class: 'resultados' });
   const listaPrato = el('div', { class: 'grupo pesos' });

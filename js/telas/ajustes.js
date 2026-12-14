@@ -5,7 +5,9 @@
 import { PERFIS_VOZ, fala } from '../falas.js';
 import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
-import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, analisarBackup, importarBackup, lerRefeicoesProntas, lerAlimentosPersonalizados } from '../store.js';
+import { lerConfig, salvarConfig, salvarPerfil, salvarPerfilTreino, exportarJSON, analisarBackup, importarBackup, lerRefeicoesProntas, lerAlimentosPersonalizados, lerTreinosSalvos } from '../store.js';
+import { EQUIPAMENTOS } from '../exercicios.js';
+import { definirTreinos, adaptar, treinosAtuais } from '../workouts.js';
 import { ROTINAS, OBJETIVOS, formatarKcal } from '../metabolismo.js';
 import { metasDeHoje } from '../resumo.js';
 import { definirRefeicoes } from '../refeicoes.js';
@@ -17,6 +19,8 @@ export function renderAjustes() {
 
   preencher($('ajustes-conteudo'),
     secaoPerfil(config.perfil),
+    secaoTreino(config.treino),
+    secaoLembrete(config.treino),
 
     secao('🔊 Voz do treino', 'Toque numa opção para escolher e ouvir.',
       el('div', { class: 'opcoes-seg' },
@@ -128,6 +132,66 @@ function resumoMetas() {
   ];
 }
 
+// ---------------- Perfil de treino ----------------
+
+/**
+ * Equipamento, nível e restrições: é isso que decide QUAIS exercícios
+ * o app usa (peso e idade servem para calorias, não para escolher exercício).
+ */
+function secaoTreino(t) {
+  const mudar = (parcial) => { salvarPerfilTreino(parcial); renderAjustes(); };
+  const trocas = treinosAtuais().flatMap((tr) => adaptar(tr, lerConfig().treino).trocas);
+
+  return secao('🏋️ Seu treino', 'Os treinos se adaptam sozinhos a isto: trocam o que você não tem ou não deve fazer.',
+    el('span', { class: 'rotulo-campo' }, 'Equipamentos que você tem'),
+    el('div', { class: 'chips' },
+      Object.entries(EQUIPAMENTOS).map(([id, rotulo]) => {
+        const tem = t.equipamentos.includes(id);
+        return el('button', {
+          class: 'chip', 'aria-pressed': String(tem),
+          onclick: () => mudar({ equipamentos: tem ? t.equipamentos.filter((x) => x !== id) : [...t.equipamentos, id] }),
+        }, rotulo);
+      })),
+    el('span', { class: 'rotulo-campo' }, 'Nível'),
+    el('div', { class: 'opcoes-seg' },
+      [['iniciante', 'Iniciante'], ['intermediario', 'Intermediário']].map(([v, r]) =>
+        el('button', { class: 'opcao', 'aria-pressed': String(t.nivel === v), onclick: () => mudar({ nivel: v }) }, r))),
+    el('p', { class: 'card-meta' }, 'Iniciante usa versões mais fáceis (ex.: flexão inclinada no lugar da flexão no chão).'),
+    el('button', {
+      class: 'opcao', 'aria-pressed': String(t.evitarImpacto),
+      onclick: () => mudar({ evitarImpacto: !t.evitarImpacto }),
+    }, t.evitarImpacto ? '🦵 Evitando impacto (sem saltos e corda)' : '🦵 Evitar impacto (joelho/tornozelo)'),
+    trocas.length
+      ? el('p', { class: 'card-meta' }, `🔁 ${trocas.length} troca(s) automáticas nos seus treinos — veja em cada treino.`)
+      : el('p', { class: 'card-meta' }, '✓ Todos os treinos cabem no seu perfil, sem trocas.'),
+  );
+}
+
+// ---------------- Lembrete (Rotinas da Samsung) ----------------
+
+/** Horário habitual -> instruções da Rotina já com o SEU horário. */
+function secaoLembrete(t) {
+  const campo = el('input', {
+    class: 'campo', type: 'time', value: t.horario,
+    onchange: (e) => { salvarPerfilTreino({ horario: e.target.value }); renderAjustes(); },
+  });
+  return secao('⏰ Lembrete diário', 'O app web não consegue se abrir sozinho num horário. O seu celular consegue: crie uma Rotina uma vez.',
+    el('label', { class: 'rotulo-campo' }, 'Hora habitual do treino'), campo,
+    el('p', { class: 'card-meta' }, 'Perto dessa hora, o Início mostra "É a sua hora. 🎯".'),
+    el('details', { class: 'passos-rotina' },
+      el('summary', { class: 'link-botao' }, `Como criar a Rotina das ${t.horario} (Samsung)`),
+      el('ol', {},
+        el('li', {}, 'Instale o app pelo Chrome (⋮ → Instalar app), se ainda não instalou.'),
+        el('li', {}, 'Abra Configurações → Modos e Rotinas → aba Rotinas → ＋.'),
+        el('li', {}, `Em "Se": Hora → ${t.horario} → repetir de segunda a sexta.`),
+        el('li', {}, 'Em "Então": Apps → Abrir um app → escolha "Treino".'),
+        el('li', {}, 'Salve com um nome, por exemplo "Hora do treino".'),
+      ),
+      el('p', { class: 'card-meta' }, 'Quer um toque a menos? Segure o ícone do app e arraste o atalho "▶ Treinar" para a tela inicial.'),
+    ),
+  );
+}
+
 function secao(titulo, descricao, ...conteudo) {
   return el('section', { class: 'card secao-ajuste' },
     el('h3', {}, titulo),
@@ -159,6 +223,7 @@ async function escolherArquivo(e) {
           if (importarBackup(dados)) {
             definirRefeicoes(lerRefeicoesProntas());
             definirPersonalizados(lerAlimentosPersonalizados());
+            definirTreinos(lerTreinosSalvos());
             mostrarToast('Backup restaurado ✓');
             renderAjustes();
           }

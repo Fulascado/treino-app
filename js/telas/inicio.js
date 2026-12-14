@@ -3,7 +3,7 @@
 // Continua com UMA decisão em destaque: o treino mínimo.
 // ============================================================
 
-import { TREINOS, minutosDoTreino } from '../workouts.js';
+import { obterTreino, minutosDoTreino } from '../workouts.js';
 import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia } from '../store.js';
 import { somar } from '../refeicoes.js';
 import { metasDeHoje } from '../resumo.js';
@@ -23,13 +23,12 @@ export function renderInicio() {
 
   renderSemana();
 
-  const hora = new Date().getHours();
-  $('saudacao').textContent = hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.';
-  $('btn-iniciar').textContent = `▶ Só ${minutosDoTreino(TREINOS.minimo)} minutos`;
+  $('btn-iniciar').textContent = `▶ Só ${minutosDoTreino(treinoMinimo())} minutos`;
+  $('saudacao').textContent = saudacao();
 
   const ultimo = todosOsTreinos().at(-1);
   $('ultimo-treino').textContent = ultimo
-    ? `Último treino: ${NIVEIS[ultimo.nivel] ?? ultimo.nivel}, ${new Date(ultimo.data).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}`
+    ? `Último treino: ${ultimo.nome ?? NIVEIS[ultimo.nivel] ?? ultimo.nivel}, ${new Date(ultimo.data).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}`
     : 'Nenhum treino ainda. Hoje é um ótimo dia para o primeiro.';
 
   renderHoje();
@@ -78,4 +77,22 @@ function renderHoje() {
   );
 }
 
-$('btn-iniciar').addEventListener('click', () => iniciarTreino(TREINOS.minimo));
+/** O Mínimo já adaptado ao seu perfil (equipamento, impacto, nível). */
+const treinoMinimo = () => obterTreino('minimo', lerConfig().treino);
+
+/**
+ * Saudação ligada ao horário do seu perfil: perto da sua hora de
+ * treinar (e sem treino hoje), o app lembra — sem cobrar.
+ */
+function saudacao() {
+  const agora = new Date();
+  const [h, m] = (lerConfig().treino.horario || '19:30').split(':').map(Number);
+  const alvo = new Date(agora); alvo.setHours(h, m, 0, 0);
+  const minutos = (agora - alvo) / 60000;
+  if (treinosDeHoje().length) return 'Treino de hoje feito. ✓';
+  if (minutos >= -30 && minutos <= 180) return 'É a sua hora. 🎯';
+  const hora = agora.getHours();
+  return hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.';
+}
+
+$('btn-iniciar').addEventListener('click', () => iniciarTreino(treinoMinimo()));

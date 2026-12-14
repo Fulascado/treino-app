@@ -42,8 +42,8 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/ui.js` | `el()` para montar elementos com segurança + formatadores |
 | `js/telas/*.js` | Uma tela por arquivo: início, treinos, histórico, ajustes |
 | `js/player.js` | Modo Treino (tela cheia), feedback e recompensa |
-| `js/exercicios.js` | Catálogo: como fazer cada exercício |
-| `js/workouts.js` | Os treinos (Mínimo, Normal, Completo) + roteiro linear |
+| `js/exercicios.js` | Catálogo: como fazer cada exercício + categoria, equipamento, impacto, versão fácil e substitutos |
+| `js/workouts.js` | Treinos editáveis + adaptação ao perfil de treino + roteiro linear |
 | `js/anilhas.js` | Quais anilhas colocar em cada lado do halter |
 | `js/timer.js` | Motor que toca o roteiro (baseado em horário de término) |
 | `js/voice.js` / `js/falas.js` | Como fala (MP3 ou voz do celular) / o que fala |

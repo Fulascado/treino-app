@@ -9,8 +9,9 @@ import { renderTreinos } from './telas/treinos.js';
 import { renderHistorico } from './telas/historico.js';
 import { renderAjustes } from './telas/ajustes.js';
 import { renderRefeicoes } from './telas/refeicoes.js';
-import { exportarJSON, lerRefeicoesProntas, lerAlimentosPersonalizados } from './store.js';
+import { exportarJSON, lerRefeicoesProntas, lerAlimentosPersonalizados, lerTreinosSalvos } from './store.js';
 import { definirRefeicoes } from './refeicoes.js';
+import { definirTreinos } from './workouts.js';
 import { definirPersonalizados } from './catalogo.js';
 import { mostrarToast } from './ui.js';
 
@@ -18,6 +19,7 @@ import { mostrarToast } from './ui.js';
 // Isso precisa vir ANTES de desenhar qualquer tela.
 definirRefeicoes(lerRefeicoesProntas());
 definirPersonalizados(lerAlimentosPersonalizados());
+definirTreinos(lerTreinosSalvos());
 
 registrarTela('inicio', renderInicio);
 registrarTela('treinos', renderTreinos);

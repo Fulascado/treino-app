@@ -22,7 +22,8 @@
 //   02035  5.0  Circuit training, moderate effort         -> circuito 40/20
 //   02055  5.8  Resistance training, circuit, supersets   -> circuito 45/15
 const MET_AQUECIMENTO = 6.0;
-const MET_CIRCUITO = { minimo: 5.0, normal: 5.0, completo: 5.8 };
+// O MET do circuito depende do DESCANSO: transição curta (≤15 s) = supersérie.
+const metDoCircuito = (transicao) => (transicao <= 15 ? 5.8 : 5.0);
 
 /**
  * Gasto LÍQUIDO de um treino inteiro (kcal acima do repouso).
@@ -36,7 +37,7 @@ export function kcalDoTreino(treino, perfil) {
   const segAq = treino.aquecimento.reduce((s, e) => s + e.segundos, 0);
   const { voltas, trabalho, transicao, exercicios } = treino.circuito;
   const segCirc = voltas * exercicios.length * (trabalho + transicao);
-  const metCirc = MET_CIRCUITO[treino.nivel] ?? 5.0;
+  const metCirc = metDoCircuito(transicao);
 
   const bruto = MET_AQUECIMENTO * peso * (segAq / 3600) + metCirc * peso * (segCirc / 3600);
   const horas = (segAq + segCirc) / 3600;
