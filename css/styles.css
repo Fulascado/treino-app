@@ -676,3 +676,25 @@ body[data-fase="preparo"] { --acento: #8b7cff; --bg: #12101f; }
   .check { animation: pop .5s ease-out both, pulso 1.4s .5s ease-out 1; }
   @keyframes pulso { 0% { text-shadow: 0 0 0 transparent; } 40% { text-shadow: 0 0 24px #3ddc97; } 100% { text-shadow: 0 0 0 transparent; } }
 }
+
+/* ============================================================
+   v0.12.2 — água (anotação do dia)
+   ============================================================ */
+.agua { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.agua-rotulo { font-weight: 600; }
+.agua-controle { display: flex; align-items: center; gap: 8px; }
+.agua-btn {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid #ffffff22; background: transparent; color: var(--texto, #fff);
+  font-size: 1.4rem; line-height: 1; cursor: pointer;
+}
+.agua-btn:disabled { opacity: .35; }
+.agua-valor {
+  min-width: 72px; height: 44px; border: 0; background: transparent;
+  color: #6cc4ff; font-size: 1.15rem; font-weight: 700; cursor: pointer;
+}
+.agua-campo {
+  width: 90px; height: 44px; font-size: 1.1rem; text-align: center;
+  background: #ffffff0d; color: inherit; border: 1px solid #6cc4ff; border-radius: 10px;
+}
+.nota-agua { margin: 4px 2px 12px; }

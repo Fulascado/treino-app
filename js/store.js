@@ -48,6 +48,7 @@ const ESTADO_INICIAL = {
   registrosTreino: [],
   registrosRefeicao: [],
   registrosPeso: [],          // [{ dia, kg }] — no máximo 1 por dia
+  registrosAgua: [],          // [{ dia, ml }] — total de água do dia (só anotação)
   refeicoesProntas: null,     // null = usar as de fábrica (refeicoes.js); depois de editar, a lista completa
   alimentosPersonalizados: [], // [{ id, nome, porcao, porcaoG, kcal, proteina }] — por 100 g, cadastrados pelo rótulo
   treinosSalvos: null,        // null = usar os de fábrica (workouts.js); depois de editar, a lista completa
@@ -72,6 +73,7 @@ function normalizar(salvo = {}) {
     registrosTreino: Array.isArray(salvo.registrosTreino) ? salvo.registrosTreino : [],
     registrosRefeicao: Array.isArray(salvo.registrosRefeicao) ? salvo.registrosRefeicao : [],
     registrosPeso: Array.isArray(salvo.registrosPeso) ? salvo.registrosPeso : [],
+    registrosAgua: Array.isArray(salvo.registrosAgua) ? salvo.registrosAgua : [],
     refeicoesProntas: Array.isArray(salvo.refeicoesProntas) ? salvo.refeicoesProntas : null,
     alimentosPersonalizados: Array.isArray(salvo.alimentosPersonalizados) ? salvo.alimentosPersonalizados : [],
     treinosSalvos: Array.isArray(salvo.treinosSalvos) ? salvo.treinosSalvos : null,
@@ -269,6 +271,33 @@ export function salvarPeso(kg, dia = chaveDia()) {
 }
 
 export const todosOsPesos = () => ler().registrosPeso;
+
+// ---------------- Água (só anotação: não entra em calorias) ----------------
+
+/** Mililitros anotados no dia (0 se nada). */
+export const aguaDoDia = (dia = chaveDia()) => ler().registrosAgua.find((a) => a.dia === dia)?.ml ?? 0;
+
+/** Grava o total do dia. 0 apaga o registro. Limita a 0–10 L. */
+export function salvarAgua(ml, dia = chaveDia()) {
+  const estado = ler();
+  const valor = Math.max(0, Math.min(10000, Math.round(Number(ml) || 0)));
+  estado.registrosAgua = estado.registrosAgua.filter((a) => a.dia !== dia);
+  if (valor > 0) {
+    estado.registrosAgua.push({ dia, ml: valor });
+    estado.registrosAgua.sort((a, b) => a.dia.localeCompare(b.dia));
+  }
+  gravar(estado);
+  return valor;
+}
+
+/** Média de ml/dia nos últimos N dias QUE TÊM anotação (inclui hoje). null se nada. */
+export function mediaAgua(dias = 7, agora = new Date()) {
+  const inicio = new Date(agora); inicio.setDate(inicio.getDate() - (dias - 1));
+  const limite = chaveDia(inicio);
+  const lista = ler().registrosAgua.filter((a) => a.dia >= limite && a.dia <= chaveDia(agora));
+  if (!lista.length) return null;
+  return { ml: Math.round(lista.reduce((t, a) => t + a.ml, 0) / lista.length), dias: lista.length };
+}
 
 /** Gasto líquido de treino por dia: { 'AAAA-MM-DD': kcal } */
 export function treinoPorDia() {

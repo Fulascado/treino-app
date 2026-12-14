@@ -2,7 +2,7 @@
 // telas/historico.js — o que você já fez.
 // ============================================================
 
-import { todosOsTreinos, treinosDaSemana, todosOsPesos, salvarPeso, lerConfig, salvarConfig, chaveDia } from '../store.js';
+import { todosOsTreinos, treinosDaSemana, todosOsPesos, salvarPeso, lerConfig, salvarConfig, chaveDia, mediaAgua } from '../store.js';
 import { calibracaoAtual } from '../resumo.js';
 import { semanasSeguidas, progressoDeCarga } from '../conquistas.js';
 import { formatarKcal } from '../metabolismo.js';
@@ -16,6 +16,7 @@ export function renderHistorico() {
   if (todos.length === 0) {
     preencher($('historico-conteudo'),
       cartaoPeso(),
+      notaAgua(),
       el('div', { class: 'card vazio' }, 'Nenhum treino registrado ainda.', el('br'), 'O primeiro é o mais difícil — e o mais importante.'));
     return;
   }
@@ -28,6 +29,7 @@ export function renderHistorico() {
       estatistica(kcal.toLocaleString('pt-BR'), 'kcal gastas'),
     ),
     notaEvolucao(todos),
+    notaAgua(),
     el('h3', {}, 'Treinos'),
     ...[...todos].reverse().map((r) =>
       el('div', { class: 'card linha-historico' },
@@ -144,4 +146,12 @@ function notaEvolucao(todos) {
     carga ? `💪 Sua carga subiu de ${carga.de} kg para ${carga.para} kg neste mês` : null,
   ].filter(Boolean);
   return linhas.length ? el('div', { class: 'card evolucao' }, linhas.map((l) => el('p', {}, l))) : null;
+}
+
+/** Média de água dos últimos 7 dias anotados. Some se nada foi anotado. */
+function notaAgua() {
+  const m = mediaAgua(7);
+  if (!m) return null;
+  const litros = (m.ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return el('p', { class: 'card-meta nota-agua' }, `💧 Água: média de ${litros} L/dia (${m.dias} dia(s) anotado(s) nos últimos 7)`);
 }

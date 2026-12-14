@@ -10,7 +10,7 @@
 // A cada versão publicada, mude VERSAO: o cache antigo é apagado.
 // ============================================================
 
-const VERSAO = 'v0.12.1';
+const VERSAO = 'v0.12.2';
 const CACHE = `treino-${VERSAO}`;
 
 // O "esqueleto" do app: baixado na instalação para abrir offline.

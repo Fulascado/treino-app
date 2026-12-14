@@ -25,7 +25,7 @@ import { metasDeHoje } from '../resumo.js';
 import { salvarRegistroRefeicao, atualizarRegistroRefeicao, refeicoesDoDia, salvarPesosPadrao,
          removerRegistrosRefeicao, totaisPorDia, chaveDia, lerConfig, salvarConfig,
          salvarRefeicoesProntas, lerAlimentosPersonalizados, salvarAlimentoPersonalizado,
-         excluirAlimentoPersonalizado } from '../store.js';
+         excluirAlimentoPersonalizado, aguaDoDia, salvarAgua } from '../store.js';
 import { $, el, preencher, medidor, medidorFaixa, mostrarToast } from '../ui.js';
 
 const container = () => $('refeicoes-conteudo');
@@ -78,6 +78,8 @@ function telaDia() {
     ),
 
     ...MOMENTOS.map((m) => cartaoMomento(m, hoje.filter((r) => momentoDoRegistro(r) === m.id), feitas, pesosPadrao)),
+
+    cartaoAgua(),
 
     el('a', { class: 'link-botao', href: '#/refeicoes/minhas' }, '✎ Minhas refeições e alimentos'),
   );
@@ -365,6 +367,47 @@ function editorRefeicao(refeicao, { selecao, porcao = 1, gramas = null, rotuloBo
   }
   desenhar();
   return corpo;
+}
+
+// ============================================================
+// ÁGUA — só anotação do total do dia (não entra nas calorias)
+// ============================================================
+
+const PASSO_AGUA = 250; // ml por toque no − / +
+const litros = (ml) => (ml / 1000).toLocaleString('pt-BR', { minimumFractionDigits: ml % 1000 ? 1 : 0, maximumFractionDigits: 2 });
+
+function cartaoAgua() {
+  const cartao = el('div', { class: 'card agua' });
+  const desenhar = () => {
+    const ml = aguaDoDia();
+    const ajustar = (delta) => { salvarAgua(ml + delta); desenhar(); };
+    preencher(cartao,
+      el('span', { class: 'agua-rotulo' }, '💧 Água hoje'),
+      el('div', { class: 'agua-controle' },
+        el('button', { class: 'agua-btn', 'aria-label': 'Menos 250 ml', disabled: ml <= 0, onclick: () => ajustar(-PASSO_AGUA) }, '−'),
+        el('button', { class: 'agua-valor', 'aria-label': 'Digitar litros', onclick: () => digitar() }, `${litros(ml)} L`),
+        el('button', { class: 'agua-btn', 'aria-label': 'Mais 250 ml', onclick: () => ajustar(PASSO_AGUA) }, '+'),
+      ),
+    );
+  };
+  const digitar = () => {
+    const ml = aguaDoDia();
+    const campo = el('input', {
+      type: 'number', inputmode: 'decimal', min: '0', max: '10', step: '0.1',
+      class: 'agua-campo', value: ml ? String(ml / 1000) : '', placeholder: 'litros', 'aria-label': 'Litros de água hoje',
+    });
+    const salvar = () => {
+      const valor = parseFloat(String(campo.value).replace(',', '.'));
+      if (!Number.isNaN(valor)) salvarAgua(valor * 1000);
+      desenhar();
+    };
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur(); });
+    campo.addEventListener('blur', salvar, { once: true });
+    preencher(cartao, el('span', { class: 'agua-rotulo' }, '💧 Água hoje'), el('div', { class: 'agua-controle' }, campo, el('span', {}, 'L')));
+    campo.focus();
+  };
+  desenhar();
+  return cartao;
 }
 
 function textoMediaSemana() {
