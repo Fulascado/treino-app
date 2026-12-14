@@ -3,6 +3,10 @@
 Gere cada frase no ElevenLabs, baixe o MP3 e salve **nesta pasta** com o nome exato da coluna "Arquivo" + `.mp3`.
 Exemplo: `vai-1.mp3`.
 
+> **Voz usada:** ElevenLabs › *Victor Power - Wise, Dramatic and Deep*.
+> Use sempre a mesma voz (e o mesmo modelo, com as tags `[shouting]`, `[furious]`…) para o sargento não virar "duas pessoas".
+> Se um dia trocar de voz, regrave pelo menos as falas mais ouvidas (`vai`, `descanso`, `metade`, `fim`).
+
 - Copie só o texto entre crases (sem as crases).
 - Pode gravar aos poucos: o que ainda não tiver MP3 é falado pela voz do celular.
 - Gere 2–3 vezes as frases mais importantes (`vai`, `metade`) e fique com a melhor.

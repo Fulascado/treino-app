@@ -62,7 +62,7 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/catalogo.js` | Todos os alimentos (seus, básicos e TACO) + busca offline |
 | `js/dados/taco.js` | TACO completa, gerada por `scripts/gerar-taco.py` |
 | `js/store.js` | **Único** ponto de acesso aos dados (localStorage hoje) |
-| `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases |
+| `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases (voz ElevenLabs: *Victor Power - Wise, Dramatic and Deep*) |
 
 ## Publicando uma nova versão (importante com o PWA)
 
