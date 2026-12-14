@@ -16,6 +16,10 @@ const CONFIG_PADRAO = {
   cargaHalterKg: 6,          // kg de ANILHAS por halter (sem a barrinha)
   pesoBarrinhaKg: null,      // desconhecido até você informar em Ajustes
   anilhas: { ...ANILHAS_PADRAO },
+  perfil: {
+    pesoKg: null, alturaCm: null, idade: null, sexo: null,
+    rotina: 'sentado', objetivo: 'recomposicao',
+  },
 };
 
 const ESTADO_INICIAL = {
@@ -62,12 +66,12 @@ function inicioDaSemana(data = new Date()) {
 
 // ---------------- Treinos ----------------
 
-export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg }) {
+export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal }) {
   const estado = ler();
   const registro = {
     id: novoId(),
     data: new Date().toISOString(),
-    modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg,
+    modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal,
   };
   estado.registrosTreino.push(registro);
   gravar(estado);
@@ -76,6 +80,11 @@ export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, se
 
 export function todosOsTreinos() {
   return ler().registrosTreino;
+}
+
+export function treinosDeHoje() {
+  const hoje = new Date().toDateString();
+  return ler().registrosTreino.filter((r) => new Date(r.data).toDateString() === hoje);
 }
 
 export function treinosDaSemana(referencia = new Date()) {
@@ -87,6 +96,14 @@ export function treinosDaSemana(referencia = new Date()) {
 
 export function lerConfig() {
   return ler().config;
+}
+
+/** Atualiza campos do perfil, ex.: salvarPerfil({ pesoKg: 82 }) */
+export function salvarPerfil(parcial) {
+  const estado = ler();
+  estado.config.perfil = { ...estado.config.perfil, ...parcial };
+  gravar(estado);
+  return estado.config.perfil;
 }
 
 export function metaSemanal() {

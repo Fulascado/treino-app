@@ -8,6 +8,7 @@ import { $, el, preencher, NIVEIS, SENSACOES } from '../ui.js';
 export function renderHistorico() {
   const todos = todosOsTreinos();
   const minutos = Math.round(todos.reduce((s, r) => s + (r.duracaoSeg ?? 0), 0) / 60);
+  const kcal = todos.reduce((s, r) => s + (r.kcal ?? 0), 0);
 
   if (todos.length === 0) {
     preencher($('historico-conteudo'),
@@ -18,8 +19,8 @@ export function renderHistorico() {
   preencher($('historico-conteudo'),
     el('div', { class: 'stats' },
       estatistica(treinosDaSemana().length, 'nesta semana'),
-      estatistica(todos.length, 'no total'),
       estatistica(minutos, 'minutos'),
+      estatistica(kcal.toLocaleString('pt-BR'), 'kcal gastas'),
     ),
     el('h3', {}, 'Treinos'),
     ...[...todos].reverse().map((r) =>
@@ -30,6 +31,7 @@ export function renderHistorico() {
             new Date(r.data).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }),
             ` · ${Math.round(r.duracaoSeg / 60)} min`,
             r.cargaHalterKg ? ` · ${r.cargaHalterKg} kg` : '',
+            r.kcal ? ` · ~${r.kcal} kcal` : '',
             r.completo ? '' : ' · encerrado antes'),
         ),
         el('span', { class: 'sensacao' }, SENSACOES[r.sensacao] ?? ''),

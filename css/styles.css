@@ -313,3 +313,18 @@ body[data-modo="foco"] .barra-nav { display: none; }
   .tela-app { max-width: none; }
   .tela-app > * { max-width: 640px; }
 }
+
+/* ---------- Perfil e metas ---------- */
+.grade-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.grade-campos .campo { padding: .8rem .6rem; }
+.grade-campos .rotulo-campo { display: block; font-size: .85rem; margin: 0 0 .3rem; }
+.opcoes-lista { grid-template-columns: 1fr; }
+.opcoes-lista .opcao { text-align: left; padding: .85rem 1rem; }
+.resultado-metas { display: flex; flex-direction: column; gap: .5rem; margin-top: .4rem; padding-top: .9rem; border-top: 1px solid #ffffff14; }
+.metas-grade { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.metas-grade div { display: flex; flex-direction: column; gap: .15rem; background: #ffffff0a; border-radius: .7rem; padding: .7rem .8rem; text-align: left; }
+.metas-grade span { color: var(--suave); font-size: .8rem; }
+.metas-grade strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.hoje { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: .6rem; text-align: left; }
+.kcal-recompensa { font-size: 1.2rem; font-weight: 700; color: var(--acento); }
+.stats { grid-template-columns: repeat(3, 1fr); }

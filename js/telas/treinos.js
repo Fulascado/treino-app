@@ -7,6 +7,7 @@ import { TREINOS, minutosDoTreino, usaHalteres } from '../workouts.js';
 import { linkVideo } from '../exercicios.js';
 import { montarLado, descreverLado, pesoTotalHalter } from '../anilhas.js';
 import { lerConfig } from '../store.js';
+import { kcalDoTreino } from '../metabolismo.js';
 import { iniciarTreino } from '../player.js';
 import { $, el, preencher } from '../ui.js';
 
@@ -26,7 +27,7 @@ function lista() {
         el('span', { class: 'card-emoji' }, t.emoji),
         el('div', {},
           el('strong', {}, t.nome),
-          el('span', { class: 'card-meta' }, `${minutosDoTreino(t)} min · ${t.circuito.exercicios.length} exercícios · ${t.circuito.voltas} voltas`),
+          el('span', { class: 'card-meta' }, `${minutosDoTreino(t)} min · ${t.circuito.exercicios.length} exercícios · ${t.circuito.voltas} voltas${textoKcal(t)}`),
           el('span', { class: 'card-quando' }, t.quando),
         ),
         el('span', { class: 'card-seta' }, '›'),
@@ -44,6 +45,7 @@ function detalhe(treino) {
     el('p', { class: 'subtitulo' }, treino.descricao),
     el('p', { class: 'resumo-treino' },
       `${minutosDoTreino(treino)} min · ${circuito.voltas} voltas · ${circuito.trabalho}s fazendo / ${circuito.transicao}s de transição`),
+    blocoKcal(treino),
 
     usaHalteres(treino) && blocoMontagem(),
 
@@ -55,6 +57,20 @@ function detalhe(treino) {
     el('h3', {}, `Circuito (repete ${circuito.voltas}×)`),
     ...circuito.exercicios.map((ex, i) => cartaoExercicio(ex, i + 1)),
   ];
+}
+
+/** " · ~180 kcal" quando o peso está no perfil. */
+function textoKcal(treino) {
+  const kcal = kcalDoTreino(treino, lerConfig().perfil?.pesoKg);
+  return kcal ? ` · ~${kcal} kcal` : '';
+}
+
+function blocoKcal(treino) {
+  const peso = lerConfig().perfil?.pesoKg;
+  const kcal = kcalDoTreino(treino, peso);
+  return kcal
+    ? el('p', { class: 'card-meta' }, `🔥 Gasto estimado: ~${kcal} kcal (para ${peso} kg)`)
+    : el('a', { class: 'link', href: '#/ajustes' }, '🔥 Informe seu peso em Ajustes para ver o gasto em calorias');
 }
 
 /** "Monte cada halter com..." — usa a carga e as anilhas dos Ajustes. */

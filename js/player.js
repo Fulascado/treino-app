@@ -4,6 +4,7 @@
 // ============================================================
 
 import { montarRoteiro, duracaoTotal } from './workouts.js';
+import { kcalProporcional } from './metabolismo.js';
 import { criarPlayer } from './timer.js';
 import { iniciarAudio, falar, bipe, definirPerfilVoz, precarregarAudios } from './voice.js';
 import { manterTelaLigada, liberarTela } from './wakelock.js';
@@ -128,7 +129,11 @@ function finalizar(completo) {
     return;
   }
 
-  sessao = { duracaoSeg: Math.round(decorrido), completo };
+  sessao = {
+    duracaoSeg: Math.round(decorrido),
+    completo,
+    kcal: kcalProporcional(treinoAtual, lerConfig().perfil?.pesoKg, decorrido, totalSeg),
+  };
   falar(f(completo ? 'fim' : 'encerrou'), { interromper: true });
   mostrarSecao('fim');
 }
@@ -154,6 +159,7 @@ function mostrarRecompensa() {
   const faltam = meta - feitos;
 
   $('msg-recompensa').textContent = RECOMPENSAS[Math.floor(Math.random() * RECOMPENSAS.length)];
+  $('kcal-recompensa').textContent = sessao.kcal ? `🔥 ~${sessao.kcal} kcal gastas` : '';
   $('resumo-semana').textContent = faltam <= 0
     ? `Meta da semana batida: ${feitos}/${meta} 🎉`
     : `${feitos}/${meta} na semana — ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}.`;

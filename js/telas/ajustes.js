@@ -5,13 +5,16 @@
 import { PERFIS_VOZ, fala } from '../falas.js';
 import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
-import { lerConfig, salvarConfig, exportarJSON } from '../store.js';
+import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, treinosDeHoje } from '../store.js';
+import { ROTINAS, OBJETIVOS, metasDoDia, formatarKcal } from '../metabolismo.js';
 import { $, el, preencher } from '../ui.js';
 
 export function renderAjustes() {
   const config = lerConfig();
 
   preencher($('ajustes-conteudo'),
+    secaoPerfil(config.perfil),
+
     secao('🔊 Voz do treino', 'Toque numa opção para escolher e ouvir.',
       el('div', { class: 'opcoes-seg' },
         Object.entries(PERFIS_VOZ).map(([chave, perfil]) =>
@@ -51,6 +54,63 @@ export function renderAjustes() {
       el('button', { class: 'btn-secundario', onclick: baixarBackup }, 'Baixar backup (.json)'),
     ),
   );
+}
+
+// ---------------- Perfil (peso, altura...) ----------------
+
+function secaoPerfil(perfil) {
+  const resultado = el('div', { class: 'resultado-metas' });
+  const atualizar = () => preencher(resultado, resumoMetas(lerConfig().perfil));
+  atualizar();
+
+  // Campos numéricos: salvam ao sair do campo e só atualizam o
+  // resumo (redesenhar tudo tiraria o foco do próximo campo).
+  const campo = (rotulo, chave, attrs) => [
+    el('label', { class: 'rotulo-campo' }, rotulo),
+    el('input', {
+      class: 'campo', type: 'number', inputmode: 'decimal', value: perfil[chave] ?? '', ...attrs,
+      onchange: (e) => { salvarPerfil({ [chave]: e.target.value ? Number(e.target.value) : null }); atualizar(); },
+    }),
+  ];
+
+  // Botões de escolha: salvam e redesenham a tela.
+  const escolha = (chave, opcoes, classe = '') => el('div', { class: `opcoes-seg ${classe}` },
+    Object.entries(opcoes).map(([valor, rotulo]) =>
+      el('button', {
+        class: 'opcao', 'aria-pressed': String(perfil[chave] === valor),
+        onclick: () => { salvarPerfil({ [chave]: valor }); renderAjustes(); },
+      }, rotulo)));
+
+  return secao('👤 Seu perfil', 'Usado para calcular calorias do treino e suas metas do dia. Fica só no seu celular.',
+    el('div', { class: 'grade-campos' },
+      el('div', {}, campo('Peso (kg)', 'pesoKg', { min: 30, max: 250, step: 0.1, placeholder: 'ex.: 82' })),
+      el('div', {}, campo('Altura (cm)', 'alturaCm', { min: 120, max: 230, step: 1, placeholder: 'ex.: 175' })),
+      el('div', {}, campo('Idade', 'idade', { min: 14, max: 100, step: 1, placeholder: 'ex.: 30' })),
+    ),
+    el('label', { class: 'rotulo-campo' }, 'Sexo (muda a fórmula do gasto)'),
+    escolha('sexo', { m: 'Masculino', f: 'Feminino' }),
+    el('label', { class: 'rotulo-campo' }, 'Sua rotina fora do treino'),
+    escolha('rotina', Object.fromEntries(Object.entries(ROTINAS).map(([k, v]) => [k, v.rotulo])), 'opcoes-lista'),
+    el('label', { class: 'rotulo-campo' }, 'Objetivo'),
+    escolha('objetivo', Object.fromEntries(Object.entries(OBJETIVOS).map(([k, v]) => [k, v.rotulo])), 'opcoes-lista'),
+    resultado,
+  );
+}
+
+function resumoMetas(perfil) {
+  const kcalHoje = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
+  const m = metasDoDia(perfil, kcalHoje);
+  if (!m) return el('p', { class: 'card-meta' }, 'Preencha peso, altura, idade e sexo para ver suas metas.');
+  return [
+    el('div', { class: 'metas-grade' },
+      el('div', {}, el('span', {}, 'Meta de hoje'), el('strong', {}, formatarKcal(m.metaKcal))),
+      el('div', {}, el('span', {}, 'Proteína'), el('strong', {}, `${m.proteinaG} g`)),
+    ),
+    el('p', { class: 'card-meta' },
+      `Gasto basal ${formatarKcal(m.basal)} · com a rotina ${formatarKcal(m.gastoRotina)}`,
+      m.kcalTreinosHoje ? ` · + ${formatarKcal(m.kcalTreinosHoje)} do treino de hoje` : ''),
+    el('p', { class: 'card-meta' }, 'Estimativas (±10%). Ajustamos pelo seu peso ao longo das semanas.'),
+  ];
 }
 
 function secao(titulo, descricao, ...conteudo) {
