@@ -16,6 +16,7 @@ import { TREINOS, montarRoteiro, duracaoTotal } from '../js/workouts.js';
 import { cargasPossiveis, montarLado, ANILHAS_PADRAO } from '../js/anilhas.js';
 import { kcalDoTreino, metasDoDia } from '../js/metabolismo.js';
 import { sugestaoDeCarga } from '../js/progressao.js';
+import { mensagemDoCoach, treinoPorRecuperacao, gruposRecentes, treinoPelaEnergia, semanaDoResumo, resumoSemanal } from '../js/coach.js';
 
 const erros = [];
 const avisos = [];
@@ -121,6 +122,50 @@ for (const p of perfis) {
   const m = metasDoDia(p, 0);
   if (m.metaKcal < m.basal) erro(`perfil ${p.pesoKg} kg: meta abaixo do basal`);
   if (m.proteinaG < 60 || m.proteinaG > 250) erro(`perfil ${p.pesoKg} kg: proteína ${m.proteinaG} g fora do razoável`);
+}
+
+// ---------- 5b. Coach: a fila de prioridade ----------
+{
+  const seg20h = new Date('2026-12-14T20:00:00'); // segunda, 20h
+  const dom20h = new Date('2026-12-13T20:00:00'); // domingo, 20h
+  const base = { agora: new Date('2026-12-16T11:00:00'), treinosHoje: [], horario: '19:30', semana: { feitos: 1, meta: 3 },
+    resumo: null, resumoDispensado: null, recuperacao: null, sugestaoCarga: null, tomPerfil: 'calmo' };
+  const resumo = { chave: 'S1', titulo: 'Sua semana', linhas: ['a', 'b', 'c'], exercicios: [] };
+  const recuperacao = { treino: { id: 'x', nome: 'X' }, foco: ['Puxar'], recentes: ['Pernas'] };
+  const carga = { tipo: 'subir', texto: 'sobe' };
+  const casos = [
+    ['treino feito vence tudo', { treinosHoje: [{}], resumo, recuperacao, sugestaoCarga: carga, agora: dom20h }, 'feito'],
+    ['resumo antes da hora', { resumo, agora: seg20h }, 'resumo'],
+    ['resumo dispensado libera a hora', { resumo, resumoDispensado: 'S1', agora: seg20h }, 'hora'],
+    ['hora antes da recuperação', { recuperacao, agora: seg20h }, 'hora'],
+    ['fora da hora: recuperação', { recuperacao }, 'recuperacao'],
+    ['depois: carga', { sugestaoCarga: carga }, 'carga'],
+    ['sem nada: progresso da semana', {}, 'semana'],
+  ];
+  for (const [nome, extra, esperado] of casos) {
+    const m = mensagemDoCoach({ ...base, ...extra });
+    if (m?.id !== esperado) erro(`coach: "${nome}" deu "${m?.id}", esperado "${esperado}"`);
+  }
+  // Janela de resumo: domingo 18h+ e segunda até 12h.
+  if (!semanaDoResumo(dom20h) || !semanaDoResumo(new Date('2026-12-14T09:00:00')) || semanaDoResumo(new Date('2026-12-16T09:00:00'))) erro('coach: janela do resumo semanal errada');
+  // Recuperação: ontem foi perna -> sugere o treino de superior.
+  const ontem = [{ data: new Date('2026-12-15T20:00:00').toISOString(), exercicios: ['agachamento-goblet', 'avanco-alternado', 'levantamento-terra-romeno'] }];
+  const treinosTeste = [
+    { id: 'pernas', nome: 'Pernas', circuito: { exercicios: ['agachamento-goblet', 'agachamento-sumo', 'passada-reversa'] } },
+    { id: 'superior', nome: 'Superior', circuito: { exercicios: ['remada-curvada', 'desenvolvimento', 'prancha'] } },
+  ];
+  const rec = treinoPorRecuperacao(treinosTeste, gruposRecentes(ontem, new Date('2026-12-16T11:00:00')));
+  if (rec?.treino.id !== 'superior') erro('coach: recuperação não sugeriu o treino que poupa as pernas');
+  // O app passa treinos HIDRATADOS (objetos), não só ids: tem que funcionar igual.
+  const hidratados = treinosTeste.map((t) => ({ ...t, circuito: { exercicios: t.circuito.exercicios.map((id) => ({ id, ...EXERCICIOS[id] })) } }));
+  if (treinoPorRecuperacao(hidratados, gruposRecentes(ontem, new Date('2026-12-16T11:00:00')))?.treino.id !== 'superior') erro('coach: recuperação falha com treinos hidratados');
+  // Energia baixa: o menor treino possível (1 volta).
+  const minimo = { id: 'minimo', nome: 'Mínimo', circuito: { voltas: 2 } };
+  if (treinoPelaEnergia('baixa', { minimo }).circuito.voltas !== 1) erro('coach: energia baixa não reduziu para 1 volta');
+  if (treinoPelaEnergia('normal', { minimo }).id !== 'minimo') erro('coach: energia normal deveria manter o Mínimo');
+  // Resumo: 3 linhas e grupo esquecido avisado.
+  const r = resumoSemanal({ treinos: [{ duracaoSeg: 900, exercicios: ['agachamento-goblet'] }], metaSemanal: 3, diasComida: [] });
+  if (r.linhas.length !== 3 || !r.linhas[2].includes('ficou de fora')) erro('coach: resumo semanal fora do formato');
 }
 
 // ---------- 6. Áudios do sargento que ainda faltam (informativo) ----------

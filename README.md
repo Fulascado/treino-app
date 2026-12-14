@@ -51,6 +51,8 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/metabolismo.js` | Gasto do treino (METs) e metas de calorias/proteína |
 | `js/alimentos.js` | Catálogo de alimentos por porção caseira (TACO/rótulos) |
 | `js/refeicoes.js` | Suas refeições prontas, estimativas rápidas e cálculos |
+| `js/coach.js` | O coach: regras e fila de prioridade das mensagens (puro, testado no validar) |
+| `js/mapa.js` | Mapa muscular em SVG (exercício e semana) |
 | `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
 | `sw.js` + `manifest.json` | PWA: instala como app e funciona offline |
 | `js/calibracao.js` | Gasto real medido pelo seu peso + o que você comeu |

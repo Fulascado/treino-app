@@ -6,7 +6,7 @@
 import { montarRoteiro, duracaoTotal } from './workouts.js';
 import { kcalProporcional } from './metabolismo.js';
 import { criarPlayer } from './timer.js';
-import { iniciarAudio, falar, bipe, definirPerfilVoz, precarregarAudios } from './voice.js';
+import { iniciarAudio, falar, bipe, definirPerfilVoz, definirBipes, precarregarAudios } from './voice.js';
 import { manterTelaLigada, liberarTela } from './wakelock.js';
 import { PERFIS_VOZ, fala, arquivosDoTreino } from './falas.js';
 import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig } from './store.js';
@@ -32,19 +32,22 @@ let totalSeg = 0;
 let sessao = null;
 let avisouCincoMin = false;
 let modoVoz = 'sargento';
+let energiaAtual = null;
 
 const f = (evento, ...args) => fala(modoVoz, evento, ...args);
 
 // ---------------- Início ----------------
 
-export function iniciarTreino(treino) {
+export function iniciarTreino(treino, { energia = null } = {}) {
   treinoAtual = treino;
+  energiaAtual = energia;
   const roteiro = montarRoteiro(treino);
   totalSeg = duracaoTotal(roteiro);
 
   const config = lerConfig();
   modoVoz = PERFIS_VOZ[config.modoVoz] ? config.modoVoz : 'sargento';
   definirPerfilVoz(PERFIS_VOZ[modoVoz]);
+  definirBipes(config.bipes);
 
   iniciarAudio();                         // dentro do toque do usuário
   precarregarAudios(arquivosDoTreino(modoVoz, treino));
@@ -179,6 +182,8 @@ document.querySelectorAll('.btn-sensacao').forEach((botao) => {
       modeloId: treinoAtual.id,
       nivel: treinoAtual.nivel,
       nome: treinoAtual.nome,
+      exercicios: treinoAtual.circuito.exercicios.map((e) => e.id),
+      energia: energiaAtual,
       cargaHalterKg: lerConfig().cargaHalterKg,
       ...sessao,
       sensacao: botao.dataset.sensacao,

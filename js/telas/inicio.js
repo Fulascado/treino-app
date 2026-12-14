@@ -4,7 +4,10 @@
 // ============================================================
 
 import { obterTreino, minutosDoTreino } from '../workouts.js';
-import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia } from '../store.js';
+import { mensagemDeAgora, treinoDoBotao, energiaDeHoje } from '../resumo.js';
+import { intensidadeDeUso, mapaMuscular } from '../mapa.js';
+import { cartaoSugestao } from './sugestao.js';
+import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia, salvarConfig, chaveDia } from '../store.js';
 import { somar } from '../refeicoes.js';
 import { metasDeHoje } from '../resumo.js';
 import { iniciarTreino } from '../player.js';
@@ -23,8 +26,9 @@ export function renderInicio() {
 
   renderSemana();
 
-  $('btn-iniciar').textContent = `▶ Só ${minutosDoTreino(treinoMinimo())} minutos`;
   $('saudacao').textContent = saudacao();
+  renderEnergia();
+  renderCoach();
 
   const ultimo = todosOsTreinos().at(-1);
   $('ultimo-treino').textContent = ultimo
@@ -77,22 +81,61 @@ function renderHoje() {
   );
 }
 
-/** O Mínimo já adaptado ao seu perfil (equipamento, impacto, nível). */
-const treinoMinimo = () => obterTreino('minimo', lerConfig().treino);
-
-/**
- * Saudação ligada ao horário do seu perfil: perto da sua hora de
- * treinar (e sem treino hoje), o app lembra — sem cobrar.
- */
 function saudacao() {
-  const agora = new Date();
-  const [h, m] = (lerConfig().treino.horario || '19:30').split(':').map(Number);
-  const alvo = new Date(agora); alvo.setHours(h, m, 0, 0);
-  const minutos = (agora - alvo) / 60000;
-  if (treinosDeHoje().length) return 'Treino de hoje feito. ✓';
-  if (minutos >= -30 && minutos <= 180) return 'É a sua hora. 🎯';
-  const hora = agora.getHours();
+  const hora = new Date().getHours();
   return hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.';
 }
 
-$('btn-iniciar').addEventListener('click', () => iniciarTreino(treinoMinimo()));
+// ---------------- Energia -> botão principal ----------------
+
+const ENERGIAS = [['baixa', '🔋 Baixa'], ['normal', '🙂 Normal'], ['alta', '⚡ Alta']];
+
+function renderEnergia() {
+  const atual = energiaDeHoje();
+  preencher($('energia'), ENERGIAS.map(([nivel, rotulo]) => el('button', {
+    class: 'pilula', 'aria-pressed': String(atual === nivel),
+    onclick: () => { salvarConfig({ energia: { dia: chaveDia(), nivel } }); renderEnergia(); },
+  }, rotulo)));
+
+  // O toque age na hora: o botão principal muda de treino.
+  const treino = treinoDoBotao(atual);
+  const min = minutosDoTreino(treino);
+  $('btn-iniciar').textContent = treino.id === 'minimo' ? `▶ Só ${min} minutos` : `▶ ${treino.nome} · ${min} min`;
+}
+
+$('btn-iniciar').addEventListener('click', () => {
+  const energia = energiaDeHoje();
+  iniciarTreino(treinoDoBotao(energia), { energia });
+});
+
+// ---------------- Coach: um cartão, uma mensagem ----------------
+
+function renderCoach() {
+  const m = mensagemDeAgora();
+  if (!m) { preencher($('coach')); return; }
+
+  const corpo = [];
+  if (m.texto) corpo.push(el('p', {}, m.texto));
+  if (m.linhas) corpo.push(el('ul', { class: 'coach-linhas' }, m.linhas.map((l) => el('li', {}, l))));
+  if (m.id === 'resumo' && m.exercicios.length) {
+    corpo.push(el('div', { class: 'coach-mapa' }, mapaMuscular(intensidadeDeUso(m.exercicios), { titulo: 'Músculos trabalhados na semana' })));
+  }
+  if (m.carga) corpo.push(cartaoSugestao(renderInicio));
+  if (m.acao?.treinoId) {
+    corpo.push(el('button', {
+      class: 'btn-secundario',
+      onclick: () => iniciarTreino(obterTreino(m.acao.treinoId, lerConfig().treino), { energia: energiaDeHoje() }),
+    }, m.acao.rotulo));
+  }
+  if (m.dispensavel) {
+    corpo.push(el('button', {
+      class: 'link-botao',
+      onclick: () => { salvarConfig({ resumoDispensado: m.dispensavel }); renderCoach(); },
+    }, 'Dispensar'));
+  }
+
+  preencher($('coach'), el('div', { class: `card coach-cartao coach-${m.id}` },
+    el('strong', { class: 'coach-titulo' }, `${m.emoji} ${m.titulo}`),
+    ...corpo,
+  ));
+}

@@ -29,6 +29,9 @@ const CONFIG_PADRAO = {
   sugestaoDispensadaEm: null, // id do treino em que você disse "manter carga"
   pesosPadrao: {},            // { almoco: { frango: 150, arroz: 120 } } — seus pesos reais
   calibracao: null,           // { gastoRotina, gastoTotal, dia } — gasto medido pelos seus dados
+  bipes: true,                // bipes de contagem no treino
+  energia: null,              // { dia, nivel: 'baixa' | 'normal' | 'alta' } — check-in de hoje
+  resumoDispensado: null,     // chave da semana cujo resumo você fechou
   treino: {                   // perfil de TREINO: define o que o app sugere e adapta
     equipamentos: ['halteres', 'barra', 'corda', 'cadeira'],
     nivel: 'intermediario',   // 'iniciante' troca exercícios pela versão mais fácil
@@ -127,9 +130,10 @@ export function chaveDia(data = new Date()) {
 
 // ---------------- Treinos ----------------
 
-export function salvarRegistroTreino({ modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal }) {
+export function salvarRegistroTreino({ modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal, exercicios, energia }) {
   const estado = ler();
-  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal };
+  // exercicios: ids que você FEZ (já adaptados) — base da memória de recuperação.
+  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, nome, duracaoSeg, completo, sensacao, cargaHalterKg, kcal, exercicios, energia };
   estado.registrosTreino.push(registro);
   gravar(estado);
   return registro;

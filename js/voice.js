@@ -14,6 +14,12 @@ let ctx = null;          // AudioContext — o "mixer" de áudio do navegador
 let saidaVoz = null;     // entrada da cadeia: ganho -> compressor -> alto-falante
 let vozPt = null;
 let perfil = { pitch: 1, rate: 1.05, pastaAudio: null };
+let bipesLigados = true;
+
+/** Liga/desliga os bipes de contagem (3-2-1 e início de série). */
+export function definirBipes(ligados) {
+  bipesLigados = ligados !== false;
+}
 
 const buffers = new Map();  // url -> AudioBuffer | null (não existe) | Promise (carregando)
 const fontesTocando = new Set();
@@ -123,6 +129,7 @@ function pararTudo() {
  * Se houver MP3 para o perfil atual, toca o MP3; senão, a voz do celular.
  */
 export function falar(fala, { interromper = false } = {}) {
+  if (perfil.silencio) return; // perfil "Sem voz"
   const { texto, arquivo } = typeof fala === 'string' ? { texto: fala, arquivo: null } : fala;
 
   if (!arquivo || !perfil.pastaAudio || !ctx) return falarTTS(texto, interromper);
@@ -137,7 +144,7 @@ export function falar(fala, { interromper = false } = {}) {
 
 /** Bipe sintetizado: um oscilador com envelope rápido (sem arquivo de áudio). */
 export function bipe(frequencia = 880, duracao = 0.12, volume = 0.35) {
-  if (!ctx) return;
+  if (!ctx || !bipesLigados) return;
   const t = ctx.currentTime;
   const osc = ctx.createOscillator();
   const ganho = ctx.createGain();

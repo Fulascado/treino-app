@@ -19,6 +19,7 @@ import { lerConfig, salvarTreinos } from '../store.js';
 import { kcalDoTreino } from '../metabolismo.js';
 import { iniciarTreino } from '../player.js';
 import { cartaoSugestao } from './sugestao.js';
+import { mapaDoExercicio, ehCardio } from '../mapa.js';
 import { $, el, preencher, mostrarToast } from '../ui.js';
 
 const perfilTreino = () => lerConfig().treino;
@@ -131,6 +132,7 @@ function cartaoExercicio(ex, numero) {
     ),
     el('div', { class: 'ex-corpo' },
       el('p', { class: 'ex-musculos' }, `Trabalha: ${ex.musculos}`),
+      ehCardio(ex.id) ? null : el('div', { class: 'ex-mapa' }, mapaDoExercicio(ex.id)),
       el('ol', {}, ex.passos.map((p) => el('li', {}, p))),
       el('p', { class: 'ex-erros' }, el('strong', {}, '⚠️ Evite: '), ex.erros.join(' ')),
       el('p', { class: 'ex-facilitar' }, el('strong', {}, '🪶 Mais fácil: '), ex.facilitar),

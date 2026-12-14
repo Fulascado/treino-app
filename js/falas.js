@@ -12,6 +12,8 @@
 export const PERFIS_VOZ = {
   sargento: { rotulo: 'Sargento 🪖', pitch: 0.7, rate: 1.2,  pastaAudio: 'audio/sargento' },
   calmo:    { rotulo: 'Calmo 🧘',    pitch: 1.0, rate: 1.05, pastaAudio: null },
+  // Sem voz: o app continua funcionando só com bipes (ou em silêncio, se os bipes estiverem desligados).
+  mudo:     { rotulo: 'Sem voz 🔇',  pitch: 1.0, rate: 1.0,  pastaAudio: null, silencio: true },
 };
 
 /** "Rotação de ombros" -> "rotacao-de-ombros" (nome de arquivo seguro). */

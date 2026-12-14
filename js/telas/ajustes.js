@@ -23,13 +23,17 @@ export function renderAjustes() {
     secaoLembrete(config.treino),
 
     secao('🔊 Voz do treino', 'Toque numa opção para escolher e ouvir.',
-      el('div', { class: 'opcoes-seg' },
+      el('div', { class: 'opcoes-seg opcoes-3' },
         Object.entries(PERFIS_VOZ).map(([chave, perfil]) =>
           el('button', {
             class: 'opcao', 'aria-pressed': String(config.modoVoz === chave),
             onclick: () => escolherVoz(chave),
           }, perfil.rotulo)),
       ),
+      el('button', {
+        class: 'opcao', 'aria-pressed': String(config.bipes !== false),
+        onclick: () => { salvarConfig({ bipes: config.bipes === false }); renderAjustes(); },
+      }, config.bipes !== false ? '🔔 Bipes de contagem ligados' : '🔕 Bipes desligados'),
     ),
 
     secao('🏋️ Carga dos halteres', 'Quanto de anilha em CADA halter. O app mostra como montar.',
@@ -203,7 +207,8 @@ function escolherVoz(chave) {
   salvarConfig({ modoVoz: chave });
   iniciarAudio();
   definirPerfilVoz(PERFIS_VOZ[chave]);
-  falar(fala(chave, 'teste'), { interromper: true });
+  if (PERFIS_VOZ[chave].silencio) mostrarToast('Voz desligada: o treino segue só com bipes e a tela');
+  else falar(fala(chave, 'teste'), { interromper: true });
   renderAjustes();
 }
 

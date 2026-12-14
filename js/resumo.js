@@ -6,7 +6,12 @@
 
 import { metasDoDia } from './metabolismo.js';
 import { estimarGasto, JANELA_DIAS } from './calibracao.js';
-import { lerConfig, treinosDeHoje, todosOsPesos, totaisPorDia, treinoPorDia, chaveDia } from './store.js';
+import { lerConfig, treinosDeHoje, todosOsPesos, totaisPorDia, treinoPorDia, chaveDia,
+         todosOsTreinos, treinosDaSemana, metaSemanal, refeicoesDoDia } from './store.js';
+import { mensagemDoCoach, gruposRecentes, treinoPorRecuperacao, treinoPelaEnergia, GRUPOS,
+         semanaDoResumo, resumoSemanal, chaveSemana } from './coach.js';
+import { treinosAtuais, obterTreino } from './workouts.js';
+import { sugestaoDeCarga } from './progressao.js';
 
 /** Metas de hoje, já considerando o treino feito e a calibração aceita. */
 export function metasDeHoje() {
@@ -22,5 +27,99 @@ export function calibracaoAtual() {
     kcalPorDia: totaisPorDia(JANELA_DIAS),
     treinoLiquidoPorDia: treinoPorDia(),
     hoje: chaveDia(),
+  });
+}
+
+// ============================================================
+// v0.11 — contexto do COACH: junta tudo o que ele precisa saber.
+// ============================================================
+
+
+/** Registros antigos (antes da v0.11) não guardavam os exercícios: usa o treino de origem. */
+function comExercicios(r, perfilTreino) {
+  if (r.exercicios?.length) return r;
+  const t = r.modeloId && obterTreino(r.modeloId.replace(/-v1$/, ''), perfilTreino);
+  return { ...r, exercicios: t ? t.circuito.exercicios.map((e) => e.id) : [] };
+}
+
+/** Energia escolhida hoje nas pílulas (ou 'normal'). */
+export function energiaDeHoje() {
+  const e = lerConfig().energia;
+  return e?.dia === chaveDia() ? e.nivel : 'normal';
+}
+
+/** Treinos disponíveis, já adaptados ao perfil (para o coach comparar). */
+function treinosAdaptados(perfilTreino) {
+  return treinosAtuais().map((t) => obterTreino(t.id, perfilTreino)).filter(Boolean);
+}
+
+/** Qual treino o botão principal oferece, conforme a energia e a recuperação. */
+export function treinoDoBotao(energia = energiaDeHoje()) {
+  const config = lerConfig();
+  const pt = config.treino;
+  const minimo = obterTreino('minimo', pt);
+  let maior = obterTreino('normal', pt) ?? minimo;
+  if (energia === 'alta') {
+    // Com energia alta, o maior treino que a recuperação permite.
+    const registros = todosOsTreinos().map((r) => comExercicios(r, pt));
+    const rec = treinoPorRecuperacao(treinosAdaptados(pt).filter((t) => t.id !== 'minimo'), gruposRecentes(registros, new Date()));
+    maior = rec?.treino ?? obterTreino('completo', pt) ?? maior;
+  }
+  return treinoPelaEnergia(energia, { minimo, maior });
+}
+
+/** Resumo da semana (para o cartão de domingo à noite / segunda de manhã). */
+function montarResumo(agora, config) {
+  const inicio = semanaDoResumo(agora);
+  if (!inicio) return null;
+  const fim = new Date(inicio); fim.setDate(fim.getDate() + 7);
+  const pt = config.treino;
+  const treinos = todosOsTreinos().filter((r) => { const d = new Date(r.data); return d >= inicio && d < fim; }).map((r) => comExercicios(r, pt));
+
+  const diasComida = [];
+  const porDiaTreino = treinoPorDia();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(inicio); d.setDate(d.getDate() + i);
+    if (d > agora) break;
+    const dia = chaveDia(d);
+    const regs = refeicoesDoDia(dia);
+    if (!regs.length) continue;
+    const m = metasDoDia(config.perfil, porDiaTreino[dia] ?? 0, config.calibracao);
+    diasComida.push({
+      dia, kcal: regs.reduce((s, r) => s + r.kcal, 0), proteina: regs.reduce((s, r) => s + r.proteina, 0),
+      metaKcal: m?.metaKcal, metaProteina: m?.proteinaG,
+    });
+  }
+  const carga = sugestaoDeCarga(todosOsTreinos(), config);
+  const r = resumoSemanal({ treinos, metaSemanal: config.metaSemanal, diasComida, sugestaoCarga: carga?.texto });
+  const atual = agora.getDay() === 0;
+  return { ...r, exercicios: treinos.flatMap((t) => t.exercicios ?? []), chave: chaveSemana(inicio), titulo: atual ? 'Sua semana' : 'A semana que passou' };
+}
+
+/** A mensagem do coach para o Início, agora. */
+export function mensagemDeAgora(agora = new Date()) {
+  const config = lerConfig();
+  const pt = config.treino;
+  const registros = todosOsTreinos().map((r) => comExercicios(r, pt));
+
+  // Recuperação: só se houve treino nas últimas 48 h e existe um treino que poupa esses grupos.
+  const recentes = gruposRecentes(registros, agora, 48);
+  const rec = treinoPorRecuperacao(treinosAdaptados(pt), recentes);
+  const recuperacao = rec && {
+    ...rec,
+    treino: { id: rec.treino.id, nome: rec.treino.nome },
+    recentes: Object.entries(recentes).filter(([, n]) => n > 0).map(([g]) => GRUPOS[g]),
+  };
+
+  return mensagemDoCoach({
+    agora,
+    treinosHoje: treinosDeHoje(),
+    horario: pt.horario,
+    semana: { feitos: treinosDaSemana(agora).length, meta: metaSemanal() },
+    resumo: montarResumo(agora, config),
+    resumoDispensado: config.resumoDispensado,
+    recuperacao,
+    sugestaoCarga: sugestaoDeCarga(todosOsTreinos(), config),
+    tomPerfil: config.modoVoz,
   });
 }
