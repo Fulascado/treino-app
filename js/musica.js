@@ -19,6 +19,13 @@ const ANTECEDENCIA = 2;         // s antes do fim da transição
 const RETA_FINAL = 240;         // s restantes para soltar a música de explosão
 const VOLUME_BASE = 70;         // % na 1ª volta; +10 a cada volta
 const VOLUME_AQUECIMENTO = 60;
+const CONFERIR_MS = 2500;       // depois de mandar tocar, confere se tocou mesmo
+const CHAVE_DIARIO = 'treino-app:musica-diario';
+
+/** Diário do último treino (sem nada sensível): para entender falhas. */
+export function lerDiario() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_DIARIO)); } catch { return null; }
+}
 
 /**
  * cfg: config.musica. api: o módulo spotify (trocável nos testes).
@@ -34,22 +41,50 @@ export function criarControleMusica(cfg, { api = spotifyPadrao, aviso = () => {}
   let totalSeg = 0;
   let etapaTratada = null;       // evita repetir o comando do "2 s antes"
   let avisou = false;
+  let conferencia = null;
+  let pausadoPorVoce = false;
+  const diario = { inicio: new Date().toISOString(), comandos: 0, falhas: [], insistencias: 0 };
+  const gravarDiario = () => { try { localStorage.setItem(CHAVE_DIARIO, JSON.stringify(diario)); } catch { /* sem espaço: ignora */ } };
 
-  const falhou = (e) => {
-    console.warn('Música:', e?.message ?? e);
+  const falhou = (e, oque = '') => {
+    console.warn('Música:', oque, e?.message ?? e);
+    diario.falhas.push(`${oque || 'comando'}: ${e?.status ?? ''} ${e?.motivo ?? e?.message ?? e}`.replace(/\s+/g, ' ').trim());
+    if (diario.falhas.length > 10) diario.falhas.shift();
+    gravarDiario();
     if (!avisou && e?.status !== 404) { avisou = true; aviso('🎵 O Spotify não respondeu — o treino segue sem controlar a música.'); }
   };
-  const manda = (promessa) => promessa.catch(falhou); // nunca await no caminho do timer
+  // Nunca await no caminho do timer: o treino não espera o Spotify.
+  const manda = (promessa, oque = 'comando') => { diario.comandos++; return promessa.catch((e) => falhou(e, oque)); };
+
+  /**
+   * Confere (uma vez, 2,5 s depois) se a música está mesmo tocando quando
+   * deveria. Se não estiver, insiste com "continuar". Resolve o caso de o
+   * comando se perder ou o celular segurar o áudio enquanto a voz toca.
+   */
+  function conferirDepois() {
+    clearTimeout(conferencia);
+    conferencia = setTimeout(async () => {
+      if (!ativo || !tocando) return;
+      try {
+        const agora = await api.estado();
+        if (ativo && tocando && agora && !agora.tocando) {
+          diario.insistencias++;
+          manda(api.continuar(aparelho), 'insistir');
+        }
+      } catch (e) { falhou(e, 'conferir'); }
+    }, CONFERIR_MS);
+  }
 
   function tocarPlaylist(qual) {
     const pl = cfg[qual] ?? cfg.treino ?? cfg.aquecimento;
     if (!pl) return;
     fase = qual;
     tocando = true;
-    manda(api.tocar({ contexto: pl.uri, deviceId: aparelho }));
+    manda(api.tocar({ contexto: pl.uri, deviceId: aparelho }), `tocar ${qual}`);
+    conferirDepois();
   }
   function ajustarVolume(pct) {
-    if (aceitaVolume && cfg.subirVolume) manda(api.volume(Math.min(100, pct), aparelho));
+    if (aceitaVolume && cfg.subirVolume) manda(api.volume(Math.min(100, pct), aparelho), 'volume');
   }
 
   return {
@@ -64,6 +99,8 @@ export function criarControleMusica(cfg, { api = spotifyPadrao, aviso = () => {}
         const escolhido = lista.find((d) => d.is_active) ?? lista.find((d) => d.type === 'Smartphone') ?? lista[0];
         if (!escolhido) {
           ativo = false;
+          diario.falhas.push('nenhum aparelho: o Spotify não estava aberto');
+          gravarDiario();
           aviso('🎵 Abra o app do Spotify (dê play em qualquer música) para a trilha funcionar no próximo treino.');
           return;
         }
@@ -76,7 +113,7 @@ export function criarControleMusica(cfg, { api = spotifyPadrao, aviso = () => {}
         ajustarVolume(VOLUME_AQUECIMENTO);
       } catch (e) {
         ativo = false;
-        falhou(e);
+        falhou(e, 'achar o aparelho');
       }
     },
 
@@ -88,8 +125,11 @@ export function criarControleMusica(cfg, { api = spotifyPadrao, aviso = () => {}
         // Descanso: a música abre espaço para a voz (só depois que o treino pegou ritmo).
         if (cfg.descanso === 'pausar' && tocando && fase !== 'aquecimento') {
           tocando = false;
-          manda(api.pausar(aparelho));
+          clearTimeout(conferencia);
+          manda(api.pausar(aparelho), 'pausar');
         }
+      } else if (etapa.tipo === 'trabalho' && tocando) {
+        conferirDepois(); // no "Vai!": se a música não voltou, insiste
       }
     },
 
@@ -101,32 +141,44 @@ export function criarControleMusica(cfg, { api = spotifyPadrao, aviso = () => {}
       if (cfg.explosao && fase !== 'explosao' && faltaTreino <= RETA_FINAL) {
         fase = 'explosao';
         tocando = true;
-        manda(api.tocar({ faixas: [cfg.explosao.uri], deviceId: aparelho }));
+        manda(api.tocar({ faixas: [cfg.explosao.uri], deviceId: aparelho }), 'tocar explosão');
         ajustarVolume(100);
+        conferirDepois();
       } else if (fase === 'aquecimento') {
         // Fim do aquecimento: entra a playlist pesada (se só houver uma, ela segue).
         if (cfg.treino) tocarPlaylist('treino');
         else fase = 'treino';
       } else if (!tocando) {
         tocando = true;
-        manda(api.continuar(aparelho));
+        manda(api.continuar(aparelho), 'continuar');
+        conferirDepois();
       }
     },
 
     /** Você tocou na tela para pausar/continuar o treino. */
     pausa(pausado) {
       if (!ativo || !aparelho) return;
-      if (pausado && tocando) { tocando = false; manda(api.pausar(aparelho)); }
-      else if (!pausado && !tocando && fase !== 'nada') { tocando = true; manda(api.continuar(aparelho)); }
+      if (pausado) {
+        if (tocando) { tocando = false; pausadoPorVoce = true; clearTimeout(conferencia); manda(api.pausar(aparelho), 'pausar'); }
+      } else if (pausadoPorVoce) {
+        // Só religa se foi a SUA pausa que parou a música (no descanso ela segue pausada).
+        pausadoPorVoce = false;
+        tocando = true;
+        manda(api.continuar(aparelho), 'continuar');
+        conferirDepois();
+      }
     },
 
     /** Treino acabou. Completo: música da vitória. Volume volta ao que era. */
     fim(completo) {
       if (!ativo || !aparelho) return;
-      if (completo && cfg.vitoria) manda(api.tocar({ faixas: [cfg.vitoria.uri], deviceId: aparelho }));
+      clearTimeout(conferencia);
+      if (completo && cfg.vitoria) manda(api.tocar({ faixas: [cfg.vitoria.uri], deviceId: aparelho }), 'tocar vitória');
+      diario.fim = new Date().toISOString();
+      gravarDiario();
       if (aceitaVolume && cfg.subirVolume && volumeOriginal != null) {
         // Depois da vitória começar (a ordem dos comandos não é garantida).
-        setTimeout(() => manda(api.volume(volumeOriginal, aparelho)), 1500);
+        setTimeout(() => manda(api.volume(volumeOriginal, aparelho), 'volume'), 1500);
       }
       ativo = false;
     },

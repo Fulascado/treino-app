@@ -210,6 +210,7 @@ for (const p of perfis) {
     continuar: () => { log.push(['continuar']); return ok(); },
     volume: (v) => { log.push(['volume', v]); return ok(); },
     aleatorioLigado: () => ok(),
+    estado: async () => ({ tocando: true }),
   };
   const cfg = { ativo: true, aquecimento: { uri: 'AQ' }, treino: { uri: 'TR' }, explosao: { uri: 'EX' }, vitoria: { uri: 'VI' }, descanso: 'pausar', subirVolume: true };
   const m = criarControleMusica(cfg, { api });
@@ -225,6 +226,19 @@ for (const p of perfis) {
   if (txt !== esperado) erro(`música: sequência inesperada\n   ${txt}\n   esperado ${esperado}`);
   if (lerLink('https://open.spotify.com/intl-pt/track/4uLU6hMCjMI75M1A2tKUQC?si=x')?.uri !== 'spotify:track:4uLU6hMCjMI75M1A2tKUQC') erro('música: link de faixa não reconhecido');
   if (lerLink('https://example.com/track/123')) erro('música: aceitou link estranho');
+  // Insistência: o Spotify diz que não voltou a tocar -> o app manda "continuar" de novo.
+  const log2 = [];
+  const api2 = { ...api, estado: async () => ({ tocando: false }), continuar: () => { log2.push('continuar'); return ok(); }, pausar: () => { log2.push('pausar'); return ok(); } };
+  const m2 = criarControleMusica({ ...cfg, subirVolume: false, explosao: null }, { api: api2 });
+  await m2.inicio(2000);
+  const t1 = { tipo: 'transicao', volta: 1 };
+  m2.etapa(t1); m2.tick(2, t1, 100);                 // entra a playlist de treino
+  const t2 = { tipo: 'transicao', volta: 1 };
+  m2.etapa(t2); m2.tick(2, t2, 200);                 // pausa no descanso e manda voltar
+  await new Promise((r) => setTimeout(r, 2800));     // conferência de 2,5 s
+  if (JSON.stringify(log2) !== JSON.stringify(['pausar', 'continuar', 'continuar'])) erro(`música: não insistiu quando a música não voltou (${JSON.stringify(log2)})`);
+  m2.fim(false);
+
   const desligado = criarControleMusica({ ...cfg, ativo: false }, { api });
   if (desligado.ativo) erro('música: ativa mesmo desligada');
 }

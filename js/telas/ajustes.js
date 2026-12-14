@@ -14,6 +14,7 @@ import { definirRefeicoes } from '../refeicoes.js';
 import { definirPersonalizados } from '../catalogo.js';
 import { $, el, preencher, mostrarToast } from '../ui.js';
 import * as spotify from '../spotify.js';
+import { lerDiario } from '../musica.js';
 
 export function renderAjustes() {
   const config = lerConfig();
@@ -339,7 +340,20 @@ function blocoTeste() {
       saida.textContent = `⚠️ ${e.message}`;
     }
   };
-  return [el('button', { class: 'opcao', onclick: testar }, '🔎 Testar conexão'), saida];
+  return [el('button', { class: 'opcao', onclick: testar }, '🔎 Testar conexão'), saida, resumoDiario()];
+}
+
+/** O que aconteceu com a música no último treino. */
+function resumoDiario() {
+  const d = lerDiario();
+  if (!d) return null;
+  const quando = new Date(d.inicio).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return el('details', { class: 'diario-musica' },
+    el('summary', { class: 'link-botao' }, `Último treino (${quando}): ${d.comandos} comandos, ${d.falhas.length} falha(s)${d.insistencias ? `, ${d.insistencias} retomada(s) automática(s)` : ''}`),
+    d.falhas.length
+      ? el('ul', { class: 'conta' }, d.falhas.map((f) => el('li', {}, f)))
+      : el('p', { class: 'card-meta' }, 'Nenhuma falha. ✓'),
+  );
 }
 
 function secao(titulo, descricao, ...conteudo) {

@@ -189,6 +189,12 @@ export const pausar = (deviceId) => chamar('PUT', comAparelho('/me/player/pause'
 export const volume = (pct, deviceId) => chamar('PUT', comAparelho(`/me/player/volume?volume_percent=${Math.round(pct)}`, deviceId));
 export const aleatorioLigado = (ligado, deviceId) => chamar('PUT', comAparelho(`/me/player/shuffle?state=${ligado}`, deviceId));
 
+/** O que está acontecendo agora: { tocando, aparelho } (null se nada ativo). */
+export async function estado() {
+  const dados = await chamar('GET', '/me/player');
+  return dados ? { tocando: Boolean(dados.is_playing), aparelho: dados.device?.id ?? null } : null;
+}
+
 export async function faixa(id) {
   const t = await chamar('GET', `/tracks/${id}`);
   return t ? `${t.name} — ${(t.artists ?? []).map((a) => a.name).join(', ')}` : null;
