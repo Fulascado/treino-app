@@ -4,15 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1115">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'self'; form-action 'none'">
   <title>Treino em Casa</title>
   <link rel="stylesheet" href="css/styles.css">
-  <!-- type="module" = permite import/export entre arquivos e já carrega com "defer" -->
   <script type="module" src="js/main.js"></script>
 </head>
-<body data-fase="inicio">
+<body data-fase="app" data-modo="app">
 
-  <!-- TELA 1 — Chegada: uma decisão só, já tomada por você -->
-  <section id="tela-inicio" class="tela">
+  <!-- ================= TELAS DO HUB (com barra inferior) ================= -->
+
+  <!-- Início: continua com UMA decisão em destaque -->
+  <section id="tela-inicio" class="tela tela-inicio">
     <p id="saudacao" class="saudacao">Boa noite.</p>
 
     <div class="anel-wrap">
@@ -27,14 +29,40 @@
     </div>
 
     <button id="btn-iniciar" class="btn-principal">▶ Só 14 minutos</button>
+    <a href="#/treinos" class="btn-secundario">Escolher outro treino</a>
+
     <p class="contrato">
       Combinado: faça <strong>5 minutos</strong>.<br>
       Se quiser parar depois disso, pare — <strong>já conta</strong>.
     </p>
-    <button id="btn-voz" class="btn-secundario">Voz: Sargento 🪖</button>
+    <p id="ultimo-treino" class="card-meta"></p>
   </section>
 
-  <!-- TELA 2 — Modo Treino: feita para ser lida do chão, a 2 metros -->
+  <section id="tela-treinos" class="tela tela-app" hidden>
+    <h1>Treinos</h1>
+    <div id="treinos-conteudo" class="conteudo"></div>
+  </section>
+
+  <section id="tela-refeicoes" class="tela tela-app" hidden>
+    <h1>Refeições</h1>
+    <div class="card vazio">
+      🍽️ Em construção (Fase 4).<br>
+      Aqui vão ficar suas refeições prontas, o "repetir ontem" e as calorias do dia.
+    </div>
+  </section>
+
+  <section id="tela-historico" class="tela tela-app" hidden>
+    <h1>Histórico</h1>
+    <div id="historico-conteudo" class="conteudo"></div>
+  </section>
+
+  <section id="tela-ajustes" class="tela tela-app" hidden>
+    <h1>Ajustes</h1>
+    <div id="ajustes-conteudo" class="conteudo"></div>
+  </section>
+
+  <!-- ================= MODO FOCO (tela cheia, sem menu) ================= -->
+
   <section id="tela-treino" class="tela tela-treino" hidden>
     <header class="treino-topo">
       <span id="rotulo-fase" class="rotulo-fase">Aquecimento</span>
@@ -60,7 +88,6 @@
     </div>
   </section>
 
-  <!-- TELA 3 — Feedback de 1 toque (registro por exceção) -->
   <section id="tela-fim" class="tela" hidden>
     <h1>Como foi?</h1>
     <div class="opcoes">
@@ -70,7 +97,6 @@
     </div>
   </section>
 
-  <!-- TELA 4 — Recompensa: fecha o ritual -->
   <section id="tela-recompensa" class="tela" hidden>
     <p class="check">✓</p>
     <h1>Treino feito.</h1>
@@ -78,6 +104,15 @@
     <p id="resumo-semana" class="resumo"></p>
     <button id="btn-voltar" class="btn-secundario">Fechar</button>
   </section>
+
+  <!-- ================= BARRA INFERIOR ================= -->
+  <nav class="barra-nav" aria-label="Menu principal">
+    <a href="#/inicio" data-rota="inicio"><span>🏠</span>Início</a>
+    <a href="#/treinos" data-rota="treinos"><span>💪</span>Treinos</a>
+    <a href="#/refeicoes" data-rota="refeicoes"><span>🍽️</span>Refeições</a>
+    <a href="#/historico" data-rota="historico"><span>📈</span>Histórico</a>
+    <a href="#/ajustes" data-rota="ajustes"><span>⚙️</span>Ajustes</a>
+  </nav>
 
 </body>
 </html>

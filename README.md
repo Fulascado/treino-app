@@ -37,9 +37,16 @@ Backup dos dados (no console): `__treino.exportar()`
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `js/workouts.js` | Dados dos treinos + transformação em roteiro linear |
-| `js/timer.js` | Motor que toca o roteiro (baseado em horário de término, sem drift) |
-| `js/voice.js` | Fala pt-BR e bipes |
+| `js/main.js` | Ponto de partida: registra as telas e liga o roteador |
+| `js/router.js` | Navegação por hash (`#/inicio`, `#/treinos/normal`) |
+| `js/ui.js` | `el()` para montar elementos com segurança + formatadores |
+| `js/telas/*.js` | Uma tela por arquivo: início, treinos, histórico, ajustes |
+| `js/player.js` | Modo Treino (tela cheia), feedback e recompensa |
+| `js/exercicios.js` | Catálogo: como fazer cada exercício |
+| `js/workouts.js` | Os treinos (Mínimo, Normal, Completo) + roteiro linear |
+| `js/anilhas.js` | Quais anilhas colocar em cada lado do halter |
+| `js/timer.js` | Motor que toca o roteiro (baseado em horário de término) |
+| `js/voice.js` / `js/falas.js` | Como fala (MP3 ou voz do celular) / o que fala |
 | `js/wakelock.js` | Mantém a tela acesa durante o treino |
 | `js/store.js` | **Único** ponto de acesso aos dados (localStorage hoje) |
-| `js/main.js` | Liga tudo à tela; único arquivo que mexe no DOM |
+| `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases |

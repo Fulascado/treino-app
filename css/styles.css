@@ -69,6 +69,8 @@ button:active { transform: scale(.97); }
 }
 
 .btn-secundario {
+  display: inline-block;
+  text-decoration: none;
   padding: .8rem 1.4rem;
   color: var(--suave);
   background: transparent;
@@ -85,6 +87,9 @@ button:active { transform: scale(.97); }
 .anel circle { fill: none; stroke-width: 10; }
 .anel-fundo { stroke: #ffffff14; }
 .anel-progresso {
+  /* começa vazio (2π × 52 ≈ 326.7) para não "piscar" cheio ao abrir */
+  stroke-dasharray: 326.7;
+  stroke-dashoffset: 326.7;
   stroke: var(--acento);
   stroke-linecap: round;
   transition: stroke-dashoffset .8s ease;
@@ -158,3 +163,153 @@ button:active { transform: scale(.97); }
 .check { font-size: 5rem; color: var(--acento); line-height: 1; }
 .msg-recompensa { font-size: 1.25rem; max-width: 28ch; line-height: 1.5; }
 .resumo { color: var(--suave); }
+
+/* ============================================================
+   HUB: telas com barra inferior
+   ============================================================ */
+
+body[data-fase="app"] { --acento: #8b7cff; --bg: #0f1115; }
+
+a { color: inherit; }
+.link { color: var(--acento); font-size: .95rem; }
+
+/* Espaço para a barra inferior não cobrir o conteúdo */
+.tela-inicio, .tela-app { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+
+.tela-app {
+  justify-content: flex-start;
+  align-items: stretch;
+  text-align: left;
+  max-width: 640px;
+  margin: 0 auto;
+  gap: 1rem;
+}
+.tela-app h1 { font-size: 1.8rem; }
+.conteudo { display: flex; flex-direction: column; gap: .9rem; }
+.conteudo h2 { font-size: 1.6rem; }
+.conteudo h3 { font-size: 1.1rem; margin-top: .8rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+
+.subtitulo { color: var(--suave); line-height: 1.5; }
+.card-meta { color: var(--suave); font-size: .9rem; line-height: 1.4; }
+.voltar { color: var(--acento); text-decoration: none; font-weight: 600; }
+
+.card {
+  background: var(--superficie);
+  border: 1px solid #ffffff14;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.vazio { text-align: center; color: var(--suave); line-height: 1.6; padding: 2rem 1rem; }
+
+/* Cartões dos níveis */
+.card-treino {
+  display: flex; align-items: center; gap: 1rem;
+  text-decoration: none;
+}
+.card-treino div { display: flex; flex-direction: column; gap: .2rem; flex: 1; }
+.card-treino strong { font-size: 1.2rem; }
+.card-emoji { font-size: 2rem; }
+.card-quando { color: var(--acento); font-size: .9rem; }
+.card-seta { font-size: 2rem; color: var(--suave); }
+
+.resumo-treino { font-weight: 600; }
+.montagem { display: flex; flex-direction: column; gap: .4rem; border-color: var(--acento); }
+
+/* Exercício em "sanfona" (details/summary é nativo do HTML) */
+.exercicio summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "num nome" "num equip";
+  column-gap: .8rem;
+  cursor: pointer;
+  list-style: none;
+}
+.exercicio summary::-webkit-details-marker { display: none; }
+.exercicio .numero {
+  grid-area: num; align-self: center;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #ffffff14; font-weight: 700;
+}
+.ex-nome { grid-area: nome; font-weight: 700; }
+.ex-nome small { color: var(--suave); font-weight: 400; }
+.ex-equip { grid-area: equip; color: var(--suave); font-size: .85rem; }
+.exercicio summary:not(:has(.numero)) { grid-template-areas: "nome" "equip"; grid-template-columns: 1fr; }
+.ex-corpo { display: flex; flex-direction: column; gap: .7rem; margin-top: 1rem; line-height: 1.5; }
+.ex-corpo ol { padding-left: 1.3rem; display: flex; flex-direction: column; gap: .4rem; }
+.ex-musculos { color: var(--acento); font-size: .9rem; }
+.ex-erros, .ex-facilitar { font-size: .95rem; }
+
+/* Histórico */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.stat { display: flex; flex-direction: column; align-items: center; gap: .2rem; text-align: center; }
+.stat strong { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--suave); font-size: .8rem; }
+.linha-historico { display: flex; justify-content: space-between; align-items: center; }
+.linha-historico div { display: flex; flex-direction: column; gap: .2rem; }
+.sensacao { font-size: 1.8rem; }
+
+/* Ajustes */
+.secao-ajuste { display: flex; flex-direction: column; gap: .7rem; }
+.secao-ajuste h3 { margin: 0; color: var(--texto); text-transform: none; letter-spacing: 0; font-size: 1.1rem; }
+.opcoes-seg { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.opcoes-4 { grid-template-columns: repeat(4, 1fr); }
+.opcao {
+  padding: 1rem .5rem;
+  font-size: 1.05rem; font-weight: 600;
+  color: var(--texto);
+  background: #ffffff0d;
+  border: 2px solid transparent;
+  border-radius: .8rem;
+}
+.opcao[aria-pressed="true"] { border-color: var(--acento); background: #8b7cff22; }
+.campo {
+  width: 100%;
+  padding: .9rem;
+  font: inherit; font-size: 1.05rem;
+  color: var(--texto);
+  background: #ffffff0d;
+  border: 1px solid #ffffff26;
+  border-radius: .7rem;
+}
+.rotulo-campo { font-weight: 600; margin-top: .4rem; }
+
+/* ---------- Barra inferior ---------- */
+.barra-nav {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: .4rem .3rem calc(.4rem + env(safe-area-inset-bottom));
+  background: #15171ccc;
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #ffffff14;
+  z-index: 10;
+}
+.barra-nav a {
+  display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  padding: .35rem 0;
+  font-size: .72rem;
+  color: var(--suave);
+  text-decoration: none;
+  border-radius: .6rem;
+}
+.barra-nav a span { font-size: 1.35rem; line-height: 1; filter: grayscale(1) opacity(.7); }
+.barra-nav a.ativo { color: var(--texto); }
+.barra-nav a.ativo span { filter: none; }
+
+/* No treino (modo foco) o menu some */
+body[data-modo="foco"] .barra-nav { display: none; }
+
+/* Computador: o menu vira lateral (mesmo HTML, só CSS) */
+@media (min-width: 900px) {
+  .barra-nav {
+    top: 0; right: auto; width: 200px;
+    grid-template-columns: 1fr; align-content: start; gap: .3rem;
+    padding: 1.5rem .8rem;
+    border-top: none; border-right: 1px solid #ffffff14;
+  }
+  .barra-nav a { flex-direction: row; gap: .8rem; padding: .8rem 1rem; font-size: 1rem; }
+  .barra-nav a.ativo { background: #ffffff10; }
+  body[data-modo="app"] .tela { padding-left: calc(200px + 1.5rem); padding-bottom: 1.5rem; }
+  .tela-app { max-width: none; }
+  .tela-app > * { max-width: 640px; }
+}

@@ -39,7 +39,9 @@ const FALAS = {
 
   sargento: {
     aquecimento: (ex, s) => [F(`${ex}! ${s} segundos! Acorda esse corpo, soldado!`, `aquecimento-${slug(ex)}`)],
-    volta:       (v, t) => [F(`Volta ${v} de ${t}!`, `volta-${v}`)],
+    // Treinos de 2 voltas usam os arquivos originais (volta-1, volta-2);
+    // os de 3 voltas têm arquivos próprios (volta-1-de-3...).
+    volta:       (v, t) => [F(`Volta ${v} de ${t}!`, t === 2 ? `volta-${v}` : `volta-${v}-de-${t}`)],
     preparar:    (ex) => [F(`Posição! ${ex}!`, `preparar-${slug(ex)}`)],
     vai: [
       F('VAI! VAI! VAI!', 'vai-1'),

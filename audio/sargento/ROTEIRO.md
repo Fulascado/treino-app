@@ -60,3 +60,29 @@ Exemplo: `vai-1.mp3`.
 | fim-2 | `[shouting] ISSO, SOLDADO!! [proud] Hoje você venceu o sofá!` |
 | encerrou | `[firm] Recuo autorizado! Treino registrado, soldado.` |
 | parou-cedo | `[angry] Recuando, soldado?! [shouting] Amanhã eu te quero aqui de novo!!` |
+
+---
+
+# NOVOS na v0.4 (Treino Normal e Completo)
+
+Enquanto não gravar estes, o app usa a voz do celular só neles.
+
+## Aquecimento
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| aquecimento-polichinelo | `[shouting] POLICHINELO!! Quarenta e cinco segundos! [furious] Acorda esse corpo, soldado!!` |
+
+## Voltas (treinos de 3 voltas)
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| volta-1-de-3 | `[shouting] VOLTA UM DE TRÊS!!` |
+| volta-2-de-3 | `[shouting] VOLTA DOIS DE TRÊS!! [furious] Não amolece agora!!` |
+| volta-3-de-3 | `[shouting] ÚLTIMA VOLTA!! [furious] Tudo o que você tem, soldado!!` |
+
+## Preparar
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| preparar-levantamento-terra-romeno | `[shouting] POSIÇÃO!! Levantamento terra romeno!` |
+| preparar-rosca-direta | `[shouting] POSIÇÃO!! Rosca direta!` |
+| preparar-supino-no-chao | `[shouting] POSIÇÃO!! Supino no chão!` |
+| preparar-elevacao-pelvica | `[shouting] POSIÇÃO!! Elevação pélvica!` |

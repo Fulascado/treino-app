@@ -4,26 +4,39 @@
 // Hoje: localStorage (texto JSON no próprio navegador).
 // Amanhã: IndexedDB ou nuvem (Supabase). Quando trocar, só este
 // arquivo muda — o resto do app chama as mesmas funções.
-// (É a mesma ideia de isolar o acesso a dados numa camada própria.)
 // ============================================================
+
+import { ANILHAS_PADRAO } from './anilhas.js';
 
 const CHAVE = 'treino-app:v1';
 
+const CONFIG_PADRAO = {
+  metaSemanal: 3,
+  modoVoz: 'sargento',
+  cargaHalterKg: 6,          // kg de ANILHAS por halter (sem a barrinha)
+  pesoBarrinhaKg: null,      // desconhecido até você informar em Ajustes
+  anilhas: { ...ANILHAS_PADRAO },
+};
+
 const ESTADO_INICIAL = {
-  versao: 1,                 // permite migrar o formato no futuro
-  config: { metaSemanal: 3, modoVoz: 'sargento' },
+  versao: 1,
+  config: CONFIG_PADRAO,
   registrosTreino: [],
-  // Fases futuras (já previstas, ainda vazias):
-  // presetsRefeicao: [], registrosRefeicao: [], ingredientes: []
+  // Fases futuras: presetsRefeicao: [], registrosRefeicao: [], ingredientes: []
 };
 
 function ler() {
   try {
     const bruto = localStorage.getItem(CHAVE);
     if (!bruto) return structuredClone(ESTADO_INICIAL);
-    // Mescla com o estado inicial: campos novos ganham valor padrão.
     const salvo = JSON.parse(bruto);
-    return { ...structuredClone(ESTADO_INICIAL), ...salvo, config: { ...ESTADO_INICIAL.config, ...salvo.config } };
+    // Mescla com o padrão: campos novos ganham valor inicial
+    // sem apagar o que você já tinha salvo.
+    return {
+      ...structuredClone(ESTADO_INICIAL),
+      ...salvo,
+      config: { ...structuredClone(CONFIG_PADRAO), ...salvo.config },
+    };
   } catch (erro) {
     console.error('Dados corrompidos, usando estado inicial.', erro);
     return structuredClone(ESTADO_INICIAL);
@@ -35,31 +48,34 @@ function gravar(estado) {
 }
 
 function novoId() {
-  // randomUUID só existe em contexto seguro (HTTPS/localhost) — daí o plano B.
   return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /** Segunda-feira 00:00 da semana da data informada. */
 function inicioDaSemana(data = new Date()) {
   const d = new Date(data);
-  const diasDesdeSegunda = (d.getDay() + 6) % 7; // getDay(): 0=domingo
+  const diasDesdeSegunda = (d.getDay() + 6) % 7;
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - diasDesdeSegunda);
   return d;
 }
 
-// ---------------- API pública ----------------
+// ---------------- Treinos ----------------
 
-export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, sensacao }) {
+export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg }) {
   const estado = ler();
   const registro = {
     id: novoId(),
     data: new Date().toISOString(),
-    modeloId, nivel, duracaoSeg, completo, sensacao,
+    modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg,
   };
   estado.registrosTreino.push(registro);
   gravar(estado);
   return registro;
+}
+
+export function todosOsTreinos() {
+  return ler().registrosTreino;
 }
 
 export function treinosDaSemana(referencia = new Date()) {
@@ -67,12 +83,14 @@ export function treinosDaSemana(referencia = new Date()) {
   return ler().registrosTreino.filter((r) => new Date(r.data) >= inicio);
 }
 
-export function metaSemanal() {
-  return ler().config.metaSemanal;
-}
+// ---------------- Configuração ----------------
 
 export function lerConfig() {
   return ler().config;
+}
+
+export function metaSemanal() {
+  return ler().config.metaSemanal;
 }
 
 /** Atualiza só os campos informados, ex.: salvarConfig({ modoVoz: 'calmo' }) */
@@ -83,7 +101,8 @@ export function salvarConfig(parcial) {
   return estado.config;
 }
 
-/** Backup manual — por enquanto, use pelo console do navegador. */
+// ---------------- Backup ----------------
+
 export function exportarJSON() {
   return JSON.stringify(ler(), null, 2);
 }
