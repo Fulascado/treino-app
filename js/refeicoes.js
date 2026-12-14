@@ -1,5 +1,9 @@
 // ============================================================
-// refeicoes.js — as SUAS refeições prontas (presets) + cálculos.
+// refeicoes.js — refeições prontas (presets), momentos do dia e cálculos.
+//
+// v0.9: as refeições prontas são EDITÁVEIS no app. As de
+// REFEICOES_PADRAO são só o ponto de partida; o que vale é a lista
+// salva no store, entregue aqui por definirRefeicoes() (main.js).
 //
 // Cada refeição tem GRUPOS. Cada grupo é de um tipo:
 //   'uma'    -> escolhe UMA opção (ex.: mistura: frango OU sardinha)
@@ -8,19 +12,30 @@
 // grava exatamente o seu dia típico — um toque.
 // ============================================================
 
-import { ALIMENTOS, nutrientes } from './alimentos.js';
+import { buscarAlimento, nutrientes } from './catalogo.js';
 
+/** Momentos do dia: organizam a tela e os registros. */
+export const MOMENTOS = [
+  { id: 'manha', nome: 'Manhã', emoji: '☀️' },
+  { id: 'almoco', nome: 'Almoço', emoji: '🍱' },
+  { id: 'tarde', nome: 'Tarde', emoji: '🥣' },
+  { id: 'jantar', nome: 'Jantar', emoji: '🍽️' },
+  { id: 'extra', nome: 'Extras', emoji: '🍫' },
+];
+
+// qtd = em porções caseiras do catálogo; g = gramas exatas (tem prioridade).
 const op = (id, qtd = 1, padrao = false) => ({ id, qtd, padrao });
 
-export const REFEICOES = [
+/** O "dia típico" de fábrica. tipico: true = entra no ⚡ Meu dia típico. */
+export const REFEICOES_PADRAO = [
   {
-    id: 'acordar', nome: 'Ao acordar', emoji: '🌅',
+    id: 'acordar', nome: 'Ao acordar', emoji: '🌅', momento: 'manha', tipico: true,
     grupos: [
       { rotulo: 'Itens', tipo: 'varias', opcoes: [op('frutas-picadas', 1, true), op('mel', 1, true), op('iogurte-pote', 1, true)] },
     ],
   },
   {
-    id: 'cafe-trabalho', nome: 'Café no trabalho', emoji: '☕',
+    id: 'cafe-trabalho', nome: 'Café no trabalho', emoji: '☕', momento: 'manha', tipico: true,
     grupos: [
       { rotulo: 'Pão', tipo: 'varias', opcoes: [op('pao-de-forma', 2, true)] },
       { rotulo: 'Queijo', tipo: 'varias', opcoes: [op('queijo-mussarela', 1, true)] },
@@ -29,7 +44,7 @@ export const REFEICOES = [
     ],
   },
   {
-    id: 'almoco', nome: 'Almoço (marmita)', emoji: '🍱', pesavel: true,
+    id: 'almoco', nome: 'Almoço (marmita)', emoji: '🍱', momento: 'almoco', tipico: true, pesavel: true,
     grupos: [
       { rotulo: 'Mistura', tipo: 'uma', opcoes: [op('frango', 1, true), op('carne-moida'), op('sardinha')] },
       { rotulo: 'Acompanhamentos', tipo: 'varias', opcoes: [op('arroz', 1, true), op('feijao', 1, true), op('pure-batata-doce'), op('pure-batata')] },
@@ -37,19 +52,49 @@ export const REFEICOES = [
     ],
   },
   {
-    id: 'lanche', nome: 'Lanche da tarde', emoji: '🥣',
+    id: 'lanche', nome: 'Lanche da tarde', emoji: '🥣', momento: 'tarde', tipico: true,
     grupos: [
       { rotulo: 'Itens', tipo: 'varias', opcoes: [op('iogurte-caseiro', 1, true), op('frutas-picadas', 1, true)] },
     ],
   },
   {
-    id: 'jantar', nome: 'Jantar', emoji: '🍽️', pesavel: true,
+    id: 'jantar', nome: 'Jantar', emoji: '🍽️', momento: 'jantar', tipico: true, pesavel: true,
     grupos: [
       { rotulo: 'Base', tipo: 'varias', opcoes: [op('batata-cozida', 1, true), op('arroz', 0.5, true)] },
       { rotulo: 'Mistura', tipo: 'uma', opcoes: [op('sardinha', 1, true), op('frango'), op('carne-moida')] },
     ],
   },
 ];
+
+// ---------------- Lista atual (editável) ----------------
+
+let refeicoes = structuredClone(REFEICOES_PADRAO);
+
+/** Recebe a lista salva no store (ou a padrão, na primeira vez). */
+export function definirRefeicoes(lista) {
+  refeicoes = lista?.length ? lista : structuredClone(REFEICOES_PADRAO);
+}
+export const refeicoesAtuais = () => refeicoes;
+export const buscarRefeicao = (id) => refeicoes.find((r) => r.id === id);
+export const refeicoesDoMomento = (momento) => refeicoes.filter((r) => r.momento === momento);
+
+/** Momento de um registro (registros antigos não tinham o campo). */
+export function momentoDoRegistro(r) {
+  return r.momento ?? buscarRefeicao(r.refeicaoId)?.momento ?? REFEICOES_PADRAO.find((x) => x.id === r.refeicaoId)?.momento ?? 'extra';
+}
+
+/**
+ * Cria uma refeição pronta a partir de um prato montado:
+ * um grupo "Itens" com cada alimento no peso exato usado.
+ */
+export function novaRefeicaoDePrato(nome, momento, itens) {
+  return {
+    id: `minha-${Date.now().toString(36)}`,
+    nome, momento, emoji: MOMENTOS.find((m) => m.id === momento)?.emoji ?? '🍴',
+    tipico: false, pesavel: true,
+    grupos: [{ rotulo: 'Itens', tipo: 'varias', opcoes: itens.map((i) => ({ id: i.id, g: i.gramas, padrao: true })) }],
+  };
+}
 
 /** Para fim de semana / comer fora: estimativas prontas. */
 export const ESTIMATIVAS_RAPIDAS = [
@@ -94,7 +139,7 @@ export function alternar(selecao, indiceGrupo, grupo, id) {
  * o SEU peso salvo (pesosPadrao) ou a porção caseira do catálogo × qtd.
  */
 export function gramasPadrao(refeicao, opcao, pesosPadrao = {}) {
-  return pesosPadrao[refeicao.id]?.[opcao.id] ?? (ALIMENTOS[opcao.id]?.porcaoG ?? 0) * opcao.qtd;
+  return pesosPadrao[refeicao.id]?.[opcao.id] ?? opcao.g ?? (buscarAlimento(opcao.id)?.porcaoG ?? 0) * (opcao.qtd ?? 1);
 }
 
 /**
@@ -105,8 +150,8 @@ export function gramasPadrao(refeicao, opcao, pesosPadrao = {}) {
 export function itensDaSelecao(refeicao, selecao, porcao = 1, { gramas = null, pesosPadrao = {} } = {}) {
   return refeicao.grupos.flatMap((g, i) =>
     g.opcoes.filter((o) => selecao[i].has(o.id)).flatMap((o) => {
-      const a = ALIMENTOS[o.id];
-      if (!a) { console.warn(`Alimento "${o.id}" não existe em alimentos.js`); return []; }
+      const a = buscarAlimento(o.id);
+      if (!a) { console.warn(`Alimento "${o.id}" não existe no catálogo`); return []; }
       const g = gramas?.[o.id] ?? gramasPadrao(refeicao, o, pesosPadrao) * porcao;
       const n = nutrientes(o.id, g);
       // 1 casa decimal: evita 99.75000000000001 no armazenamento.
@@ -128,7 +173,7 @@ export const somar = (itens) => ({
  */
 export function montarRegistro(refeicao, selecao, porcao = 1, opcoes = {}) {
   const itens = itensDaSelecao(refeicao, selecao, porcao, opcoes);
-  return { refeicaoId: refeicao.id, nome: refeicao.nome, porcao, pesado: Boolean(opcoes.gramas), itens, ...somar(itens) };
+  return { refeicaoId: refeicao.id, nome: refeicao.nome, momento: refeicao.momento, porcao, pesado: Boolean(opcoes.gramas), itens, ...somar(itens) };
 }
 
 /** Para EDITAR um registro: reconstrói a seleção a partir dos itens salvos. */
@@ -137,11 +182,23 @@ export function selecaoDoRegistro(refeicao, registro) {
   return refeicao.grupos.map((g) => new Set(g.opcoes.filter((o) => ids.has(o.id)).map((o) => o.id)));
 }
 
-export const buscarRefeicao = (id) => REFEICOES.find((r) => r.id === id);
 
 /** Texto curto para opções: "2 fatias", "½ porção". */
-export function textoQtd(qtd) {
+export function textoQtd(qtd = 1) {
   if (qtd === 0.5) return '½';
   if (qtd === 1) return '';
   return `${String(qtd).replace('.', ',')}×`;
 }
+
+/** Itens de um prato montado: [{ id, gramas }] -> com kcal/proteína. */
+export function itensDoPrato(prato) {
+  return prato.flatMap(({ id, gramas }) => {
+    const a = buscarAlimento(id);
+    if (!a) return [];
+    const n = nutrientes(id, gramas);
+    return [{ id, nome: a.nome, gramas: Math.round(gramas), kcal: umaCasa(n.kcal), proteina: umaCasa(n.proteina) }];
+  });
+}
+
+/** Compatibilidade: o script de validação usa a lista de fábrica. */
+export const REFEICOES = REFEICOES_PADRAO;

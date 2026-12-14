@@ -5,9 +5,11 @@
 import { PERFIS_VOZ, fala } from '../falas.js';
 import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
-import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, treinosDeHoje, analisarBackup, importarBackup } from '../store.js';
+import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, analisarBackup, importarBackup, lerRefeicoesProntas, lerAlimentosPersonalizados } from '../store.js';
 import { ROTINAS, OBJETIVOS, formatarKcal } from '../metabolismo.js';
 import { metasDeHoje } from '../resumo.js';
+import { definirRefeicoes } from '../refeicoes.js';
+import { definirPersonalizados } from '../catalogo.js';
 import { $, el, preencher, mostrarToast } from '../ui.js';
 
 export function renderAjustes() {
@@ -154,7 +156,12 @@ async function escolherArquivo(e) {
       el('p', { class: 'card-meta' }, 'Isso SUBSTITUI os dados atuais deste celular.'),
       el('div', { class: 'opcoes-seg' },
         el('button', { class: 'opcao', 'aria-pressed': 'true', onclick: () => {
-          if (importarBackup(dados)) { mostrarToast('Backup restaurado ✓'); renderAjustes(); }
+          if (importarBackup(dados)) {
+            definirRefeicoes(lerRefeicoesProntas());
+            definirPersonalizados(lerAlimentosPersonalizados());
+            mostrarToast('Backup restaurado ✓');
+            renderAjustes();
+          }
         } }, 'Substituir'),
         el('button', { class: 'opcao', onclick: () => preencher(area) }, 'Cancelar'),
       ),

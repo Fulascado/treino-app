@@ -5,6 +5,8 @@
 // ============================================================
 
 import { ALIMENTOS } from '../js/alimentos.js';
+import { TACO } from '../js/dados/taco.js';
+import { buscarAlimento, buscar } from '../js/catalogo.js';
 import { REFEICOES, ESTIMATIVAS_RAPIDAS, selecaoPadrao, itensDaSelecao, somar } from '../js/refeicoes.js';
 import { EXERCICIOS } from '../js/exercicios.js';
 import { TREINOS, montarRoteiro, duracaoTotal } from '../js/workouts.js';
@@ -29,11 +31,25 @@ for (const [id, a] of Object.entries(ALIMENTOS)) {
   if (a.conferir) aviso(`alimento "${id}" (${a.nome}): valor estimado — confira o rótulo do seu produto`);
 }
 
+// ---------- 1b. TACO ----------
+const idsTaco = new Set();
+for (const [id, nome, , kcal, proteina] of TACO) {
+  if (idsTaco.has(id)) erro(`TACO: id ${id} repetido`);
+  idsTaco.add(id);
+  if (kcal > 900) erro(`TACO "${nome}": ${kcal} kcal/100 g impossível`);
+  // Margem de 2 kcal: a TACO arredonda os valores impressos.
+  if (proteina * 4 > kcal + 2) erro(`TACO "${nome}": proteína maior que o total de kcal`);
+}
+if (TACO.length < 500) erro(`TACO incompleta: só ${TACO.length} alimentos`);
+for (const termo of ['arroz cozido', 'frango grelhado', 'feijao carioca', 'banana']) {
+  if (buscar(termo).length === 0) erro(`busca por "${termo}" não encontrou nada`);
+}
+
 // ---------- 2. Refeições apontam para alimentos que existem ----------
 for (const r of REFEICOES) {
   for (const g of r.grupos) {
     if (!['uma', 'varias'].includes(g.tipo)) erro(`refeição "${r.id}", grupo "${g.rotulo}": tipo inválido "${g.tipo}"`);
-    for (const o of g.opcoes) if (!ALIMENTOS[o.id]) erro(`refeição "${r.id}": alimento "${o.id}" não existe em alimentos.js`);
+    for (const o of g.opcoes) if (!buscarAlimento(o.id)) erro(`refeição "${r.id}": alimento "${o.id}" não existe no catálogo`);
   }
   const t = somar(itensDaSelecao(r, selecaoPadrao(r)));
   if (t.kcal <= 0 || t.kcal > 2000) erro(`refeição "${r.id}": padrão com ${t.kcal} kcal parece errado`);

@@ -551,3 +551,54 @@ body[data-modo="foco"] .toast { bottom: auto; top: calc(1rem + env(safe-area-ins
 .calibracao { display: flex; flex-direction: column; gap: .45rem; padding-top: .8rem; border-top: 1px solid #ffffff14; line-height: 1.5; }
 .calibracao.pronta { color: var(--texto); }
 button.link-botao { border: none; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ============================================================
+   v0.9 — refeições por momentos, montar prato, editar
+   ============================================================ */
+.momento { display: flex; flex-direction: column; gap: .8rem; }
+.momento-topo { display: flex; justify-content: space-between; align-items: baseline; }
+.momento-topo h3 { margin: 0; color: var(--texto); text-transform: none; letter-spacing: 0; font-size: 1.1rem; }
+.momento-total { font-weight: 700; font-variant-numeric: tabular-nums; }
+.momento-registros { display: flex; flex-direction: column; gap: .3rem; }
+.chip-pronta { font-weight: 600; }
+.chip-pronta.feita { opacity: .55; }
+.momento-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; align-items: start; }
+.btn-acao {
+  display: block; text-align: center; padding: .7rem .5rem;
+  font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--texto);
+  background: #ffffff0d; border: 1px solid #ffffff1f; border-radius: .8rem;
+  list-style: none; cursor: pointer;
+}
+.btn-acao::-webkit-details-marker { display: none; }
+.estimar[open] { grid-column: 1 / -1; }
+.estimar[open] > summary { background: #8b7cff22; border-color: var(--acento); }
+.estimar .estimativas { margin-top: .8rem; }
+
+/* Registros dentro do momento: linhas leves, não cartões */
+.linha-registro { padding: .55rem .7rem; background: #ffffff08; border-radius: .7rem; }
+
+/* Montar prato */
+.campo-busca { font-size: 1.1rem; padding: 1rem; }
+.resultados { display: flex; flex-direction: column; gap: .35rem; }
+.resultado {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; text-align: left;
+  padding: .7rem .9rem; color: var(--texto);
+  background: var(--superficie); border: 1px solid #ffffff14; border-radius: .7rem;
+}
+.res-nome { font-weight: 600; }
+.prato { display: flex; flex-direction: column; gap: .8rem; }
+.prato h3 { margin: 0; }
+.item-prato { display: flex; flex-direction: column; gap: .4rem; padding-bottom: .6rem; border-bottom: 1px solid #ffffff10; }
+.item-prato .linha-peso { grid-template-columns: 1fr 5.5rem auto; }
+.chips-medida .chip { font-size: .8rem; padding: .4rem .7rem; }
+.salvar-como { display: flex; flex-direction: column; gap: .4rem; }
+.opcoes-5 { grid-template-columns: repeat(5, 1fr); }
+a.opcao { display: flex; justify-content: center; align-items: center; text-decoration: none; font-size: 1.3rem; }
+
+/* Minhas refeições / editar */
+.linha-minha { display: flex; justify-content: space-between; align-items: center; gap: .8rem; text-decoration: none; padding: .85rem 1rem; }
+.grupo-edicao { display: flex; flex-direction: column; gap: .5rem; }
+.linha-opcao { display: grid; grid-template-columns: auto 1fr 5rem auto auto; align-items: center; gap: .5rem; }
+.estrela { background: none; border: none; font-size: 1.4rem; color: var(--acento); padding: .2rem; }
+.busca-inline { display: flex; flex-direction: column; gap: .35rem; margin-top: .3rem; }
+.btn-perigo { color: #f5b83d; border-color: #f5b83d55; align-self: center; }

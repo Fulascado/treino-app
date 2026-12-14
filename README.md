@@ -56,6 +56,8 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/calibracao.js` | Gasto real medido pelo seu peso + o que você comeu |
 | `js/resumo.js` | Junta dados e cálculos: todas as telas mostram os mesmos números |
 | `scripts/validar.mjs` | Confere os dados (alimentos, refeições, treinos, anilhas) |
+| `js/catalogo.js` | Todos os alimentos (seus, básicos e TACO) + busca offline |
+| `js/dados/taco.js` | TACO completa, gerada por `scripts/gerar-taco.py` |
 | `js/store.js` | **Único** ponto de acesso aos dados (localStorage hoje) |
 | `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases |
 
@@ -80,5 +82,12 @@ Confere: alimentos com fonte e valores fisicamente possíveis, refeições e tre
 | Rotina | Fatores de atividade (PAL) da FAO/OMS/ONU: sedentário 1,40–1,69 |
 | Treino | METs do Compendium of Physical Activities 2024, em gasto **líquido** (acima do repouso) |
 | Proteína | 1,6 g/kg do peso de referência (limitado ao IMC 30) |
-| Alimentos | TACO (UNICAMP) e IBGE, valores por 100 g prontos para consumo |
+| Alimentos | TACO 4ª ed. (NEPA/UNICAMP, 2011), ~590 alimentos por 100 g; básicos curados com TACO e IBGE |
+| Medidas caseiras | IBGE, POF 2008-2009, Tabela de Medidas Referidas (via mapeamento do projeto taco-br-mcp, MIT) |
 | Gasto real | Calibração: média do que você comeu + tendência do peso em 4 semanas |
+
+## Créditos dos dados
+
+- **TACO** — Tabela Brasileira de Composição de Alimentos, 4ª ed. revisada e ampliada. NEPA/UNICAMP, 2011. A publicação permite a reprodução desde que a fonte seja citada.
+- **IBGE** — Pesquisa de Orçamentos Familiares 2008-2009: Tabela de Medidas Referidas para os Alimentos Consumidos no Brasil.
+- Dados processados extraídos do pacote [taco-br-mcp](https://github.com/ianhudsonai/taco-br-mcp) (MIT), a partir de [brolesi/taco](https://github.com/brolesi/taco).

@@ -9,8 +9,15 @@ import { renderTreinos } from './telas/treinos.js';
 import { renderHistorico } from './telas/historico.js';
 import { renderAjustes } from './telas/ajustes.js';
 import { renderRefeicoes } from './telas/refeicoes.js';
-import { exportarJSON } from './store.js';
+import { exportarJSON, lerRefeicoesProntas, lerAlimentosPersonalizados } from './store.js';
+import { definirRefeicoes } from './refeicoes.js';
+import { definirPersonalizados } from './catalogo.js';
 import { mostrarToast } from './ui.js';
+
+// Entrega aos módulos de cálculo o que está salvo (refeições e alimentos seus).
+// Isso precisa vir ANTES de desenhar qualquer tela.
+definirRefeicoes(lerRefeicoesProntas());
+definirPersonalizados(lerAlimentosPersonalizados());
 
 registrarTela('inicio', renderInicio);
 registrarTela('treinos', renderTreinos);

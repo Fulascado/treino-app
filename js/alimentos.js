@@ -23,7 +23,7 @@ export const ALIMENTOS = {
   'mortadela':        { nome: 'Mortadela',          porcao: 'fatia',            porcaoG: 15,  kcal: 269, proteina: 12,   fonte: 'TACO' },
   'cafe-preto':       { nome: 'Café preto',         porcao: 'xícara sem açúcar', porcaoG: 100, kcal: 3,   proteina: 0.2,  fonte: 'estimativa' },
   'acucar':           { nome: 'Açúcar',             porcao: 'colher de chá',    porcaoG: 5,   kcal: 387, proteina: 0,    fonte: 'TACO' },
-  'iogurte-pote':     { nome: 'Danone caseiro (pote)', porcao: 'pote', porcaoG: 170, kcal: 51, proteina: 4.1, fonte: 'TACO (iogurte natural)' },
+  'iogurte-pote':     { nome: 'Danone (pote)',      porcao: 'pote',             porcaoG: 100, kcal: 100, proteina: 3.5,  fonte: 'estimativa', conferir: true },
   'iogurte-caseiro':  { nome: 'Iogurte caseiro',    porcao: 'copo',             porcaoG: 170, kcal: 51,  proteina: 4.1,  fonte: 'TACO (iogurte natural)' },
   'frutas-picadas':   { nome: 'Frutas picadas',     porcao: 'xícara',           porcaoG: 150, kcal: 60,  proteina: 0.7,  fonte: 'estimativa (média de frutas)' },
   'mel':              { nome: 'Mel',                porcao: 'colher de sopa',   porcaoG: 20,  kcal: 304, proteina: 0.3,  fonte: 'IBGE' },
@@ -45,10 +45,3 @@ export const ALIMENTOS = {
   'fruta':            { nome: 'Fruta',              porcao: 'unidade média',    porcaoG: 130, kcal: 55,  proteina: 0.6,  fonte: 'estimativa (média de frutas)' },
   'suco':             { nome: 'Suco',               porcao: 'copo 200 ml',      porcaoG: 200, kcal: 50,  proteina: 0.5,  fonte: 'estimativa (suco natural)', conferir: true },
 };
-
-/** kcal e proteína de uma quantidade em gramas. */
-export function nutrientes(id, gramas) {
-  const a = ALIMENTOS[id];
-  if (!a) return null;
-  return { kcal: (a.kcal * gramas) / 100, proteina: (a.proteina * gramas) / 100 };
-}

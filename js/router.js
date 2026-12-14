@@ -28,11 +28,11 @@ export function mostrarSecao(nome) {
 
 /** Lê o hash atual e desenha a tela correspondente. */
 export function navegar() {
-  const [rota, parametro] = location.hash.replace(/^#\/?/, '').split('/');
+  const [rota, ...parametros] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const nome = TELAS_APP.includes(rota) ? rota : 'inicio';
 
   mostrarSecao(nome);
-  renderizadores[nome]?.(parametro);
+  renderizadores[nome]?.(...parametros);
 
   document.querySelectorAll('.barra-nav a').forEach((a) => {
     a.classList.toggle('ativo', a.dataset.rota === nome);

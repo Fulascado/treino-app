@@ -37,6 +37,8 @@ const ESTADO_INICIAL = {
   registrosTreino: [],
   registrosRefeicao: [],
   registrosPeso: [],          // [{ dia, kg }] — no máximo 1 por dia
+  refeicoesProntas: null,     // null = usar as de fábrica (refeicoes.js); depois de editar, a lista completa
+  alimentosPersonalizados: [], // [{ id, nome, porcao, porcaoG, kcal, proteina }] — por 100 g, cadastrados pelo rótulo
 };
 
 let cache = null; // o estado já lido fica aqui até a próxima gravação
@@ -57,6 +59,8 @@ function normalizar(salvo = {}) {
     registrosTreino: Array.isArray(salvo.registrosTreino) ? salvo.registrosTreino : [],
     registrosRefeicao: Array.isArray(salvo.registrosRefeicao) ? salvo.registrosRefeicao : [],
     registrosPeso: Array.isArray(salvo.registrosPeso) ? salvo.registrosPeso : [],
+    refeicoesProntas: Array.isArray(salvo.refeicoesProntas) ? salvo.refeicoesProntas : null,
+    alimentosPersonalizados: Array.isArray(salvo.alimentosPersonalizados) ? salvo.alimentosPersonalizados : [],
   };
 }
 
@@ -179,6 +183,42 @@ export function totaisPorDia(ultimosDias = 7) {
     porDia[r.dia].proteina += r.proteina;
   }
   return porDia;
+}
+
+// ---------------- Refeições prontas e alimentos seus ----------------
+
+export const lerRefeicoesProntas = () => ler().refeicoesProntas;
+
+/** Substitui a lista inteira de refeições prontas (a tela monta a lista nova). */
+export function salvarRefeicoesProntas(lista) {
+  const estado = ler();
+  estado.refeicoesProntas = lista;
+  gravar(estado);
+}
+
+export const lerAlimentosPersonalizados = () => ler().alimentosPersonalizados;
+
+/**
+ * Cadastra um alimento copiando o RÓTULO: o rótulo informa por porção
+ * (ex.: "porção de 30 g: 110 kcal, 3 g de proteína"); guardamos por 100 g.
+ */
+export function salvarAlimentoPersonalizado({ id, nome, porcao, porcaoG, kcalPorcao, proteinaPorcao }) {
+  const estado = ler();
+  const alimento = {
+    id: id ?? `meu-${novoId().slice(0, 8)}`,
+    nome, porcao: porcao || `porção de ${porcaoG} g`, porcaoG,
+    kcal: Math.round((kcalPorcao / porcaoG) * 1000) / 10,
+    proteina: Math.round((proteinaPorcao / porcaoG) * 1000) / 10,
+  };
+  estado.alimentosPersonalizados = [...estado.alimentosPersonalizados.filter((a) => a.id !== alimento.id), alimento];
+  gravar(estado);
+  return alimento;
+}
+
+export function excluirAlimentoPersonalizado(id) {
+  const estado = ler();
+  estado.alimentosPersonalizados = estado.alimentosPersonalizados.filter((a) => a.id !== id);
+  gravar(estado);
 }
 
 // ---------------- Peso corporal ----------------
