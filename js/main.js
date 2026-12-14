@@ -8,13 +8,14 @@ import { renderInicio } from './telas/inicio.js';
 import { renderTreinos } from './telas/treinos.js';
 import { renderHistorico } from './telas/historico.js';
 import { renderAjustes } from './telas/ajustes.js';
+import { renderRefeicoes } from './telas/refeicoes.js';
 import { exportarJSON } from './store.js';
 
 registrarTela('inicio', renderInicio);
 registrarTela('treinos', renderTreinos);
 registrarTela('historico', renderHistorico);
 registrarTela('ajustes', renderAjustes);
-// 'refeicoes' é estática por enquanto (Fase 4).
+registrarTela('refeicoes', renderRefeicoes);
 
 navegar();
 

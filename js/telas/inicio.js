@@ -4,10 +4,11 @@
 // ============================================================
 
 import { TREINOS, minutosDoTreino } from '../workouts.js';
-import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig } from '../store.js';
+import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia } from '../store.js';
+import { somar } from '../refeicoes.js';
 import { metasDoDia, kcalDoTreino, formatarKcal } from '../metabolismo.js';
 import { iniciarTreino } from '../player.js';
-import { $, el, preencher, NIVEIS } from '../ui.js';
+import { $, el, preencher, medidor, NIVEIS } from '../ui.js';
 
 export function renderInicio() {
   const feitos = treinosDaSemana().length;
@@ -18,6 +19,9 @@ export function renderInicio() {
   const anel = $('anel-progresso');
   anel.style.strokeDasharray = circunferencia;
   anel.style.strokeDashoffset = circunferencia * (1 - Math.min(feitos / meta, 1));
+  $('anel-progresso').closest('.anel-wrap').classList.toggle('completo', feitos >= meta);
+
+  renderSemana();
 
   const hora = new Date().getHours();
   $('saudacao').textContent = hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.';
@@ -31,24 +35,43 @@ export function renderInicio() {
   renderHoje();
 }
 
-/** Cartão "Hoje": metas do dia e quanto o treino acrescenta. */
+/** Bolinhas seg–dom: cheia = treinou, contorno = hoje. */
+function renderSemana() {
+  const inicio = new Date();
+  inicio.setHours(0, 0, 0, 0);
+  inicio.setDate(inicio.getDate() - ((inicio.getDay() + 6) % 7)); // segunda
+
+  const diasComTreino = new Set(treinosDaSemana().map((r) => new Date(r.data).toDateString()));
+  const hoje = new Date().toDateString();
+
+  preencher($('semana'), ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((letra, i) => {
+    const dia = new Date(inicio);
+    dia.setDate(inicio.getDate() + i);
+    const chave = dia.toDateString();
+    const classes = ['dia', diasComTreino.has(chave) && 'feito', chave === hoje && 'hoje', dia > new Date() && 'futuro']
+      .filter(Boolean).join(' ');
+    return el('div', { class: classes }, el('span', { class: 'bolinha' }), el('small', {}, letra));
+  }));
+}
+
+/** Cartão "Hoje": quanto comeu x metas, e quanto o treino acrescenta. */
 function renderHoje() {
   const perfil = lerConfig().perfil;
-  const kcalHoje = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
-  const m = metasDoDia(perfil, kcalHoje);
+  const kcalTreino = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
+  const m = metasDoDia(perfil, kcalTreino);
+  const comido = somar(refeicoesDoDia());
 
   if (!m) {
     preencher($('hoje'), el('a', { href: '#/ajustes', class: 'link' }, '👤 Complete seu perfil em Ajustes para ver suas metas de calorias'));
     return;
   }
   preencher($('hoje'),
-    el('div', { class: 'metas-grade' },
-      el('div', {}, el('span', {}, 'Meta de hoje'), el('strong', {}, formatarKcal(m.metaKcal))),
-      el('div', {}, el('span', {}, 'Proteína'), el('strong', {}, `${m.proteinaG} g`)),
-    ),
-    el('p', { class: 'card-meta' }, kcalHoje
-      ? `✓ Inclui +${kcalHoje} kcal do treino de hoje`
-      : `Treinando hoje, a meta sobe ~${kcalDoTreino(TREINOS.minimo, perfil.pesoKg)} kcal (treino mínimo)`),
+    medidor('Calorias hoje', comido.kcal, m.metaKcal, 'kcal'),
+    medidor('Proteína', comido.proteina, m.proteinaG, 'g'),
+    el('p', { class: 'card-meta' }, kcalTreino
+      ? `✓ Meta inclui +${kcalTreino} kcal do treino de hoje`
+      : `Treinando hoje, a meta sobe ~${kcalDoTreino(TREINOS.minimo, perfil.pesoKg)} kcal`),
+    el('a', { class: 'link', href: '#/refeicoes' }, '🍽️ Registrar refeição'),
   );
 }
 

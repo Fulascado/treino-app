@@ -40,3 +40,23 @@ export const formatarTempo = (seg) =>
 
 export const NIVEIS = { minimo: '🔋 Mínimo', normal: '⚡ Normal', completo: '🔥 Completo' };
 export const SENSACOES = { pesado: '😮‍💨', ok: '🙂', facil: '😎' };
+
+/**
+ * Barra de progresso com rótulo: "Calorias  1.240 / 1.870 kcal".
+ * Sem meta, mostra só o valor.
+ */
+export function medidor(rotulo, valor, meta, unidade) {
+  const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
+  const pct = meta ? Math.min((valor / meta) * 100, 100) : 0;
+  const passou = meta && valor > meta * 1.05;
+  // Largura via .style (CSSOM): a CSP do app bloqueia o atributo style="".
+  const preenchido = el('div');
+  preenchido.style.width = `${pct}%`;
+  return el('div', { class: `medidor${passou ? ' passou' : ''}` },
+    el('div', { class: 'medidor-topo' },
+      el('span', {}, rotulo),
+      el('strong', {}, fmt(valor), meta ? el('small', {}, ` / ${fmt(meta)} ${unidade}`) : el('small', {}, ` ${unidade}`)),
+    ),
+    meta ? el('div', { class: 'medidor-barra' }, preenchido) : null,
+  );
+}

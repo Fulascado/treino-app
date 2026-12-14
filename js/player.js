@@ -14,6 +14,7 @@ import { mostrarSecao, irPara } from './router.js';
 import { $, formatarTempo } from './ui.js';
 
 const MINIMO_PARA_CONTAR = 5 * 60; // o "contrato dos 5 minutos"
+const CIRC_ETAPA = 2 * Math.PI * 54; // circunferência do anel do contador
 const ROTULOS = { aquecimento: 'Aquecimento', transicao: 'Prepare-se', trabalho: 'Vai!' };
 
 const RECOMPENSAS = [
@@ -68,6 +69,14 @@ function aoMudarEtapa(etapa) {
   $('dica-exercicio').textContent = ex.dica ?? '';
   $('proximo').textContent = etapa.proximo ? `Depois: ${etapa.proximo.nome}` : 'Última!';
 
+  // Anel cheio no início da etapa, SEM animar a volta (senão ele
+  // "rebobinaria" visivelmente de vazio para cheio).
+  const anel = $('anel-etapa');
+  anel.style.transition = 'none';
+  anel.style.strokeDashoffset = '0';
+  anel.getBoundingClientRect(); // força o navegador a aplicar agora
+  anel.style.transition = '';
+
   if (etapa.tipo === 'aquecimento') {
     falar(f('aquecimento', ex.nome, etapa.segundos), { interromper: true });
   } else if (etapa.tipo === 'transicao') {
@@ -85,6 +94,8 @@ function aoMudarEtapa(etapa) {
 
 function aoTick(restante, etapa, decorrido) {
   $('contador').textContent = restante;
+  // O anel esvazia junto com o tempo da etapa (transição de 1s no CSS).
+  $('anel-etapa').style.strokeDashoffset = String(CIRC_ETAPA * (1 - (restante - 1) / etapa.segundos));
   $('barra-progresso').style.width = `${(decorrido / totalSeg) * 100}%`;
 
   if (restante >= 1 && restante <= 3) bipe(660, 0.1);

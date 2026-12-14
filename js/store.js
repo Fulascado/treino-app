@@ -26,7 +26,8 @@ const ESTADO_INICIAL = {
   versao: 1,
   config: CONFIG_PADRAO,
   registrosTreino: [],
-  // Fases futuras: presetsRefeicao: [], registrosRefeicao: [], ingredientes: []
+  registrosRefeicao: [],
+  // Fase futura (financeiro): precos dos alimentos
 };
 
 function ler() {
@@ -90,6 +91,47 @@ export function treinosDeHoje() {
 export function treinosDaSemana(referencia = new Date()) {
   const inicio = inicioDaSemana(referencia);
   return ler().registrosTreino.filter((r) => new Date(r.data) >= inicio);
+}
+
+// ---------------- Refeições ----------------
+
+/** "2026-12-13" no fuso do celular (não em UTC!). */
+export function chaveDia(data = new Date()) {
+  const d = new Date(data);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function salvarRegistroRefeicao(registro, dia = chaveDia()) {
+  const estado = ler();
+  const novo = { id: novoId(), data: new Date().toISOString(), dia, ...registro };
+  estado.registrosRefeicao.push(novo);
+  gravar(estado);
+  return novo;
+}
+
+export function refeicoesDoDia(dia = chaveDia()) {
+  return ler().registrosRefeicao.filter((r) => r.dia === dia);
+}
+
+export function removerRegistroRefeicao(id) {
+  const estado = ler();
+  estado.registrosRefeicao = estado.registrosRefeicao.filter((r) => r.id !== id);
+  gravar(estado);
+}
+
+/** Totais por dia dos últimos N dias que tiveram registro. */
+export function totaisPorDia(ultimosDias = 7) {
+  const limite = new Date();
+  limite.setDate(limite.getDate() - (ultimosDias - 1));
+  const desde = chaveDia(limite);
+  const porDia = {};
+  for (const r of ler().registrosRefeicao) {
+    if (r.dia < desde) continue;
+    porDia[r.dia] ??= { kcal: 0, proteina: 0 };
+    porDia[r.dia].kcal += r.kcal;
+    porDia[r.dia].proteina += r.proteina;
+  }
+  return porDia;
 }
 
 // ---------------- Configuração ----------------

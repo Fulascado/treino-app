@@ -1,0 +1,118 @@
+// ============================================================
+// refeicoes.js — as SUAS refeições prontas (presets) + cálculos.
+//
+// Cada refeição tem GRUPOS. Cada grupo é de um tipo:
+//   'uma'    -> escolhe UMA opção (ex.: mistura: frango OU sardinha)
+//   'varias' -> marca quantas quiser (ex.: arroz + feijão + purê)
+// "padrao: true" = o que vem marcado. Registrar sem mexer em nada
+// grava exatamente o seu dia típico — um toque.
+// ============================================================
+
+import { ALIMENTOS } from './alimentos.js';
+
+const op = (id, qtd = 1, padrao = false) => ({ id, qtd, padrao });
+
+export const REFEICOES = [
+  {
+    id: 'acordar', nome: 'Ao acordar', emoji: '🌅',
+    grupos: [
+      { rotulo: 'Itens', tipo: 'varias', opcoes: [op('frutas-picadas', 1, true), op('mel', 1, true), op('iogurte-pote', 1, true)] },
+    ],
+  },
+  {
+    id: 'cafe-trabalho', nome: 'Café no trabalho', emoji: '☕',
+    grupos: [
+      { rotulo: 'Pão', tipo: 'varias', opcoes: [op('pao-de-forma', 2, true)] },
+      { rotulo: 'Queijo', tipo: 'varias', opcoes: [op('queijo-mussarela', 1, true)] },
+      { rotulo: 'Frios', tipo: 'uma', opcoes: [op('presunto', 2, true), op('peito-de-peru', 2), op('mortadela', 2)] },
+      { rotulo: 'Bebida', tipo: 'varias', opcoes: [op('cafe-preto', 1, true), op('acucar', 2)] },
+    ],
+  },
+  {
+    id: 'almoco', nome: 'Almoço (marmita)', emoji: '🍱',
+    grupos: [
+      { rotulo: 'Mistura', tipo: 'uma', opcoes: [op('frango', 1, true), op('carne-moida'), op('sardinha')] },
+      { rotulo: 'Acompanhamentos', tipo: 'varias', opcoes: [op('arroz', 1, true), op('feijao', 1, true), op('pure-batata-doce'), op('pure-batata')] },
+      { rotulo: 'Extras', tipo: 'varias', opcoes: [op('salada', 1, true), op('fruta', 1, true), op('suco', 1, true)] },
+    ],
+  },
+  {
+    id: 'lanche', nome: 'Lanche da tarde', emoji: '🥣',
+    grupos: [
+      { rotulo: 'Itens', tipo: 'varias', opcoes: [op('iogurte-caseiro', 1, true), op('frutas-picadas', 1, true)] },
+    ],
+  },
+  {
+    id: 'jantar', nome: 'Jantar', emoji: '🍽️',
+    grupos: [
+      { rotulo: 'Base', tipo: 'varias', opcoes: [op('batata-cozida', 1, true), op('arroz', 0.5, true)] },
+      { rotulo: 'Mistura', tipo: 'uma', opcoes: [op('sardinha', 1, true), op('frango'), op('carne-moida')] },
+    ],
+  },
+];
+
+/** Para fim de semana / comer fora: estimativas prontas. */
+export const ESTIMATIVAS_RAPIDAS = [
+  { nome: 'Prato feito caseiro', kcal: 650, proteina: 35 },
+  { nome: 'Restaurante / marmitex', kcal: 800, proteina: 40 },
+  { nome: 'Hambúrguer / lanche', kcal: 700, proteina: 30 },
+  { nome: 'Pizza (3 fatias)', kcal: 750, proteina: 30 },
+  { nome: 'Churrasco (prato)', kcal: 900, proteina: 55 },
+  { nome: 'Petisco / porção', kcal: 500, proteina: 20 },
+];
+
+// Lista (e não objeto): em objetos o JS põe a chave "1" antes de "0.75",
+// e os botões sairiam na ordem M, P, G.
+export const PORCOES = [[0.75, 'P'], [1, 'M'], [1.5, 'G']];
+export const rotuloPorcao = (fator) => PORCOES.find(([f]) => f === fator)?.[1] ?? '';
+
+// ---------------- Cálculos ----------------
+
+/** Seleção inicial: o que está marcado como padrão em cada grupo. */
+export function selecaoPadrao(refeicao) {
+  return refeicao.grupos.map((g) => new Set(g.opcoes.filter((o) => o.padrao).map((o) => o.id)));
+}
+
+/** Liga/desliga uma opção respeitando o tipo do grupo. */
+export function alternar(selecao, indiceGrupo, grupo, id) {
+  const atual = selecao[indiceGrupo];
+  if (grupo.tipo === 'uma') {
+    selecao[indiceGrupo] = new Set([id]);
+  } else if (atual.has(id)) {
+    atual.delete(id);
+  } else {
+    atual.add(id);
+  }
+}
+
+/** Itens escolhidos com kcal/proteína já calculados. */
+export function itensDaSelecao(refeicao, selecao, porcao = 1) {
+  return refeicao.grupos.flatMap((g, i) =>
+    g.opcoes.filter((o) => selecao[i].has(o.id)).map((o) => {
+      const a = ALIMENTOS[o.id];
+      const qtd = o.qtd * porcao;
+      return { id: o.id, nome: a.nome, qtd, porcao: a.porcao, kcal: a.kcal * qtd, proteina: a.proteina * qtd };
+    }));
+}
+
+export const somar = (itens) => ({
+  kcal: Math.round(itens.reduce((s, i) => s + i.kcal, 0)),
+  proteina: Math.round(itens.reduce((s, i) => s + i.proteina, 0)),
+});
+
+/**
+ * Monta o registro que vai para o store. Guarda uma CÓPIA dos
+ * valores ("snapshot"): se você mudar o catálogo depois, o
+ * histórico continua mostrando o que valia naquele dia.
+ */
+export function montarRegistro(refeicao, selecao, porcao = 1) {
+  const itens = itensDaSelecao(refeicao, selecao, porcao);
+  return { refeicaoId: refeicao.id, nome: refeicao.nome, porcao, itens, ...somar(itens) };
+}
+
+/** Texto curto para opções: "2 fatias", "½ porção". */
+export function textoQtd(qtd) {
+  if (qtd === 0.5) return '½';
+  if (qtd === 1) return '';
+  return `${String(qtd).replace('.', ',')}×`;
+}

@@ -48,5 +48,8 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/timer.js` | Motor que toca o roteiro (baseado em horário de término) |
 | `js/voice.js` / `js/falas.js` | Como fala (MP3 ou voz do celular) / o que fala |
 | `js/wakelock.js` | Mantém a tela acesa durante o treino |
+| `js/metabolismo.js` | Gasto do treino (METs) e metas de calorias/proteína |
+| `js/alimentos.js` | Catálogo de alimentos por porção caseira (TACO/rótulos) |
+| `js/refeicoes.js` | Suas refeições prontas, estimativas rápidas e cálculos |
 | `js/store.js` | **Único** ponto de acesso aos dados (localStorage hoje) |
 | `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases |

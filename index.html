@@ -28,6 +28,9 @@
       </div>
     </div>
 
+    <!-- A semana em bolinhas: seg a dom -->
+    <div id="semana" class="semana" aria-label="Treinos desta semana"></div>
+
     <button id="btn-iniciar" class="btn-principal">▶ Só 14 minutos</button>
     <a href="#/treinos" class="btn-secundario">Escolher outro treino</a>
 
@@ -46,10 +49,7 @@
 
   <section id="tela-refeicoes" class="tela tela-app" hidden>
     <h1>Refeições</h1>
-    <div class="card vazio">
-      🍽️ Em construção (Fase 4).<br>
-      Aqui vão ficar suas refeições prontas, o "repetir ontem" e as calorias do dia.
-    </div>
+    <div id="refeicoes-conteudo" class="conteudo"></div>
   </section>
 
   <section id="tela-historico" class="tela tela-app" hidden>
@@ -73,7 +73,13 @@
     <div class="treino-centro">
       <h1 id="nome-exercicio" class="nome-exercicio">—</h1>
       <p id="dica-exercicio" class="dica"></p>
-      <div id="contador" class="contador">0</div>
+      <div class="contador-wrap">
+        <svg class="anel-etapa" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="anel-fundo" cx="60" cy="60" r="54"/>
+          <circle id="anel-etapa" class="anel-etapa-progresso" cx="60" cy="60" r="54"/>
+        </svg>
+        <div id="contador" class="contador">0</div>
+      </div>
       <p id="proximo" class="proximo"></p>
     </div>
 
