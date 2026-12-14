@@ -27,6 +27,8 @@ const CONFIG_PADRAO = {
     rotina: 'sentado', objetivo: 'recomposicao',
   },
   sugestaoDispensadaEm: null, // id do treino em que você disse "manter carga"
+  pesosPadrao: {},            // { almoco: { frango: 150, arroz: 120 } } — seus pesos reais
+  calibracao: null,           // { gastoRotina, gastoTotal, dia } — gasto medido pelos seus dados
 };
 
 const ESTADO_INICIAL = {
@@ -34,6 +36,7 @@ const ESTADO_INICIAL = {
   config: CONFIG_PADRAO,
   registrosTreino: [],
   registrosRefeicao: [],
+  registrosPeso: [],          // [{ dia, kg }] — no máximo 1 por dia
 };
 
 let cache = null; // o estado já lido fica aqui até a próxima gravação
@@ -49,9 +52,11 @@ function normalizar(salvo = {}) {
       ...config,
       perfil: { ...CONFIG_PADRAO.perfil, ...config.perfil },
       anilhas: { ...ANILHAS_PADRAO, ...config.anilhas },
+      pesosPadrao: { ...config.pesosPadrao },
     },
     registrosTreino: Array.isArray(salvo.registrosTreino) ? salvo.registrosTreino : [],
     registrosRefeicao: Array.isArray(salvo.registrosRefeicao) ? salvo.registrosRefeicao : [],
+    registrosPeso: Array.isArray(salvo.registrosPeso) ? salvo.registrosPeso : [],
   };
 }
 
@@ -176,6 +181,32 @@ export function totaisPorDia(ultimosDias = 7) {
   return porDia;
 }
 
+// ---------------- Peso corporal ----------------
+
+/** Registra o peso do dia (substitui se já houver um hoje) e atualiza o perfil. */
+export function salvarPeso(kg, dia = chaveDia()) {
+  const estado = ler();
+  estado.registrosPeso = estado.registrosPeso.filter((p) => p.dia !== dia);
+  estado.registrosPeso.push({ dia, kg });
+  estado.registrosPeso.sort((a, b) => a.dia.localeCompare(b.dia));
+  // O peso mais recente passa a ser o do perfil (calorias do treino, metas...).
+  const ultimo = estado.registrosPeso.at(-1);
+  estado.config.perfil = { ...estado.config.perfil, pesoKg: ultimo.kg };
+  gravar(estado);
+}
+
+export const todosOsPesos = () => ler().registrosPeso;
+
+/** Gasto líquido de treino por dia: { 'AAAA-MM-DD': kcal } */
+export function treinoPorDia() {
+  const porDia = {};
+  for (const r of ler().registrosTreino) {
+    const dia = chaveDia(r.data);
+    porDia[dia] = (porDia[dia] ?? 0) + (r.kcal ?? 0);
+  }
+  return porDia;
+}
+
 // ---------------- Configuração ----------------
 
 export const lerConfig = () => ler().config;
@@ -187,6 +218,16 @@ export function salvarConfig(parcial) {
   estado.config = { ...estado.config, ...parcial };
   gravar(estado);
   return estado.config;
+}
+
+/** Salva os seus pesos reais (g) de uma refeição como novo padrão. */
+export function salvarPesosPadrao(refeicaoId, gramasPorAlimento) {
+  const estado = ler();
+  estado.config.pesosPadrao = {
+    ...estado.config.pesosPadrao,
+    [refeicaoId]: { ...estado.config.pesosPadrao?.[refeicaoId], ...gramasPorAlimento },
+  };
+  gravar(estado);
 }
 
 export function salvarPerfil(parcial) {

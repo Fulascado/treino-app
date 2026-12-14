@@ -63,15 +63,15 @@ function detalhe(treino) {
 
 /** " · ~180 kcal" quando o peso está no perfil. */
 function textoKcal(treino) {
-  const kcal = kcalDoTreino(treino, lerConfig().perfil?.pesoKg);
+  const kcal = kcalDoTreino(treino, lerConfig().perfil);
   return kcal ? ` · ~${kcal} kcal` : '';
 }
 
 function blocoKcal(treino) {
-  const peso = lerConfig().perfil?.pesoKg;
-  const kcal = kcalDoTreino(treino, peso);
+  const perfil = lerConfig().perfil;
+  const kcal = kcalDoTreino(treino, perfil);
   return kcal
-    ? el('p', { class: 'card-meta' }, `🔥 Gasto estimado: ~${kcal} kcal (para ${peso} kg)`)
+    ? el('p', { class: 'card-meta' }, `🔥 Gasto estimado: ~${kcal} kcal além do repouso (para ${perfil.pesoKg} kg)`)
     : el('a', { class: 'link', href: '#/ajustes' }, '🔥 Informe seu peso em Ajustes para ver o gasto em calorias');
 }
 

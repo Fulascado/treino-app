@@ -165,7 +165,7 @@ function finalizar(completo) {
   sessao = {
     duracaoSeg: Math.round(decorrido),
     completo,
-    kcal: kcalProporcional(treinoAtual, lerConfig().perfil?.pesoKg, decorrido, totalSeg),
+    kcal: kcalProporcional(treinoAtual, lerConfig().perfil, decorrido, totalSeg),
   };
   falar(f(completo ? 'fim' : 'encerrou'), { interromper: true });
   mostrarSecao('fim');

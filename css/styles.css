@@ -536,3 +536,18 @@ body[data-modo="foco"] .toast { bottom: auto; top: calc(1rem + env(safe-area-ins
 .sugestao, .confirmar { display: flex; flex-direction: column; gap: .6rem; text-align: left; border-color: var(--acento); }
 .sugestao-wrap { width: 100%; max-width: 420px; }
 .sugestao.descer { border-color: #f5b83d; }
+
+/* ============================================================
+   v0.8 — gramas, peso e calibração
+   ============================================================ */
+.alternar-peso { width: 100%; }
+.pesos { gap: .6rem; }
+.linha-peso { display: grid; grid-template-columns: 1fr 6rem auto; align-items: center; gap: .6rem; }
+.campo-g { padding: .6rem .7rem; text-align: right; font-variant-numeric: tabular-nums; }
+.conta { margin: .2rem 0 0; padding-left: 1.1rem; color: var(--suave); font-size: .88rem; line-height: 1.6; }
+.cartao-peso { display: flex; flex-direction: column; gap: .7rem; }
+.cartao-peso h3 { margin: 0; color: var(--texto); text-transform: none; letter-spacing: 0; }
+.linha-peso-registro { grid-template-columns: 1fr auto; }
+.calibracao { display: flex; flex-direction: column; gap: .45rem; padding-top: .8rem; border-top: 1px solid #ffffff14; line-height: 1.5; }
+.calibracao.pronta { color: var(--texto); }
+button.link-botao { border: none; font: inherit; font-weight: 600; cursor: pointer; }

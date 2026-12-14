@@ -6,7 +6,7 @@
 import { TREINOS, minutosDoTreino } from '../workouts.js';
 import { treinosDaSemana, todosOsTreinos, treinosDeHoje, metaSemanal, lerConfig, refeicoesDoDia } from '../store.js';
 import { somar } from '../refeicoes.js';
-import { metasDoDia } from '../metabolismo.js';
+import { metasDeHoje } from '../resumo.js';
 import { iniciarTreino } from '../player.js';
 import { $, el, preencher, NIVEIS } from '../ui.js';
 
@@ -59,9 +59,7 @@ function renderSemana() {
  * continua sendo o botão de play; isto é só a ponte para Refeições.
  */
 function renderHoje() {
-  const perfil = lerConfig().perfil;
-  const kcalTreino = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
-  const m = metasDoDia(perfil, kcalTreino);
+  const m = metasDeHoje();
   const comido = somar(refeicoesDoDia());
 
   if (!m) {

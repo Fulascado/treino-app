@@ -10,19 +10,18 @@
 // ============================================================
 
 import { REFEICOES, ESTIMATIVAS_RAPIDAS, AJUSTES_RAPIDOS, PORCOES, rotuloPorcao,
-         selecaoPadrao, selecaoDoRegistro, buscarRefeicao, alternar,
+         selecaoPadrao, selecaoDoRegistro, buscarRefeicao, alternar, gramasPadrao,
          itensDaSelecao, somar, montarRegistro, textoQtd } from '../refeicoes.js';
 import { ALIMENTOS } from '../alimentos.js';
-import { metasDoDia } from '../metabolismo.js';
-import { salvarRegistroRefeicao, atualizarRegistroRefeicao, refeicoesDoDia,
-         removerRegistrosRefeicao, totaisPorDia, chaveDia, treinosDeHoje, lerConfig } from '../store.js';
+import { metasDeHoje } from '../resumo.js';
+import { salvarRegistroRefeicao, atualizarRegistroRefeicao, refeicoesDoDia, salvarPesosPadrao,
+         removerRegistrosRefeicao, totaisPorDia, chaveDia, lerConfig } from '../store.js';
 import { $, el, preencher, medidor, medidorFaixa, mostrarToast } from '../ui.js';
 
 export function renderRefeicoes() {
   const hoje = refeicoesDoDia();
   const totais = somar(hoje);
-  const kcalTreino = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
-  const metas = metasDoDia(lerConfig().perfil, kcalTreino);
+  const metas = metasDeHoje();
   const feitas = new Set(hoje.map((r) => r.refeicaoId));
   const pendentes = REFEICOES.filter((r) => !feitas.has(r.id));
   const deOntem = copiaveisDeOntem(hoje);
@@ -43,7 +42,7 @@ export function renderRefeicoes() {
     el('div', { class: 'atalhos' },
       el('button', {
         class: 'btn-atalho', disabled: pendentes.length === 0,
-        onclick: () => registrarVarios(pendentes.map((r) => montarRegistro(r, selecaoPadrao(r))), 'do dia típico'),
+        onclick: () => registrarVarios(pendentes.map((r) => montarRegistro(r, selecaoPadrao(r), 1, { pesosPadrao: lerConfig().pesosPadrao })), 'do dia típico'),
       }, '⚡ Meu dia típico', el('small', {}, pendentes.length ? `${pendentes.length} refeições` : 'tudo registrado')),
       el('button', {
         class: 'btn-atalho', disabled: deOntem.length === 0,
@@ -98,14 +97,38 @@ function copiaveisDeOntem(hoje) {
 // ---------------- Editor (usado para registrar E para editar) ----------------
 
 /**
- * Chips por grupo + P/M/G + total ao vivo + botão de confirmar.
- * aoConfirmar recebe o registro montado.
+ * Chips por grupo + (P/M/G OU gramas) + total ao vivo + confirmar.
+ * Refeições "pesáveis" (marmita, jantar) têm o modo ⚖️ gramas:
+ * cada item vira um campo em g, já preenchido com o seu padrão.
  */
-function editorRefeicao(refeicao, { selecao, porcao = 1, rotuloBotao, aoConfirmar }) {
+function editorRefeicao(refeicao, { selecao, porcao = 1, gramas = null, rotuloBotao, aoConfirmar }) {
+  const pesosPadrao = lerConfig().pesosPadrao;
   const corpo = el('div', { class: 'ref-corpo' });
+  const total = el('strong', { class: 'total-ao-vivo' });
+  let modoPeso = Boolean(gramas);
+  let gramasAtuais = { ...(gramas ?? {}) };
+
+  const opcoesSelecionadas = () => refeicao.grupos.flatMap((g, i) => g.opcoes.filter((o) => selecao[i].has(o.id)));
+  const calcular = () => itensDaSelecao(refeicao, selecao, modoPeso ? 1 : porcao, { gramas: modoPeso ? gramasAtuais : null, pesosPadrao });
+
+  function atualizarTotal() {
+    const t = somar(calcular());
+    total.textContent = `${t.kcal} kcal · ${t.proteina} g proteína`;
+    botao.disabled = t.kcal === 0;
+  }
+
+  const botao = el('button', {
+    class: 'btn-principal btn-registrar',
+    onclick: () => aoConfirmar(montarRegistro(refeicao, selecao, modoPeso ? 1 : porcao, { gramas: modoPeso ? gramasAtuais : null, pesosPadrao })),
+  }, rotuloBotao);
 
   function desenhar() {
-    const t = somar(itensDaSelecao(refeicao, selecao, porcao));
+    // Ao entrar no modo peso, cada item começa com o seu peso padrão.
+    if (modoPeso) {
+      for (const o of opcoesSelecionadas()) gramasAtuais[o.id] ??= Math.round(gramasPadrao(refeicao, o, pesosPadrao));
+    }
+    const temConferir = opcoesSelecionadas().some((o) => ALIMENTOS[o.id]?.conferir);
+
     preencher(corpo,
       ...refeicao.grupos.map((g, i) => el('div', { class: 'grupo' },
         el('span', { class: 'grupo-rotulo' }, g.rotulo, g.tipo === 'uma' ? ' (escolha 1 ou nenhum)' : ''),
@@ -113,43 +136,72 @@ function editorRefeicao(refeicao, { selecao, porcao = 1, rotuloBotao, aoConfirma
           g.opcoes.map((o) => el('button', {
             class: 'chip', 'aria-pressed': String(selecao[i].has(o.id)),
             onclick: () => { alternar(selecao, i, g, o.id); desenhar(); },
-          }, `${textoQtd(o.qtd)} ${ALIMENTOS[o.id]?.nome ?? o.id}`.trim()))),
+          }, `${textoQtd(o.qtd)} ${ALIMENTOS[o.id]?.nome ?? o.id}${ALIMENTOS[o.id]?.conferir ? '*' : ''}`.trim()))),
       )),
-      el('div', { class: 'grupo' },
-        el('span', { class: 'grupo-rotulo' }, 'Tamanho do prato'),
-        el('div', { class: 'opcoes-seg opcoes-3' },
-          PORCOES.map(([fator, rotulo]) => el('button', {
-            class: 'opcao', 'aria-pressed': String(porcao === fator),
-            onclick: () => { porcao = fator; desenhar(); },
-          }, rotulo))),
-      ),
-      el('strong', { class: 'total-ao-vivo' }, `${t.kcal} kcal · ${t.proteina} g proteína`),
-      el('button', {
-        class: 'btn-principal btn-registrar', disabled: t.kcal === 0,
-        onclick: () => aoConfirmar(montarRegistro(refeicao, selecao, porcao)),
-      }, rotuloBotao),
+
+      refeicao.pesavel ? el('button', {
+        class: 'opcao alternar-peso', 'aria-pressed': String(modoPeso),
+        onclick: () => { modoPeso = !modoPeso; desenhar(); },
+      }, modoPeso ? '⚖️ Pesando em gramas' : '⚖️ Pesar em gramas') : null,
+
+      modoPeso
+        ? el('div', { class: 'grupo pesos' },
+            opcoesSelecionadas().map((o) => el('label', { class: 'linha-peso' },
+              el('span', {}, ALIMENTOS[o.id].nome),
+              el('input', {
+                class: 'campo campo-g', type: 'number', inputmode: 'numeric', min: 0, step: 5,
+                value: gramasAtuais[o.id],
+                // Só atualiza o total: redesenhar tiraria o foco do campo.
+                oninput: (e) => { gramasAtuais[o.id] = Number(e.target.value) || 0; atualizarTotal(); },
+              }),
+              el('small', {}, 'g'),
+            )),
+            el('button', {
+              class: 'link-botao',
+              onclick: () => {
+                const meus = Object.fromEntries(opcoesSelecionadas().map((o) => [o.id, gramasAtuais[o.id]]));
+                salvarPesosPadrao(refeicao.id, meus);
+                mostrarToast('Pesos salvos: o + já usa esses valores ✓');
+              },
+            }, '💾 Salvar estes pesos como meu padrão'),
+          )
+        : el('div', { class: 'grupo' },
+            el('span', { class: 'grupo-rotulo' }, 'Tamanho do prato'),
+            el('div', { class: 'opcoes-seg opcoes-3' },
+              PORCOES.map(([fator, rotulo]) => el('button', {
+                class: 'opcao', 'aria-pressed': String(porcao === fator),
+                onclick: () => { porcao = fator; desenhar(); },
+              }, rotulo))),
+          ),
+
+      total,
+      temConferir ? el('p', { class: 'card-meta' }, '* valor estimado: confira o rótulo do produto que você usa') : null,
+      botao,
     );
+    atualizarTotal();
   }
   desenhar();
   return corpo;
 }
 
 function cartaoRefeicao(refeicao, jaFeita) {
-  const padrao = somar(itensDaSelecao(refeicao, selecaoPadrao(refeicao)));
+  const pesosPadrao = lerConfig().pesosPadrao;
+  const padrao = somar(itensDaSelecao(refeicao, selecaoPadrao(refeicao), 1, { pesosPadrao }));
+  const temPesoProprio = Boolean(pesosPadrao[refeicao.id]);
 
   return el('details', { class: `card refeicao${jaFeita ? ' feita' : ''}` },
     el('summary', {},
       el('span', { class: 'ref-emoji' }, refeicao.emoji),
       el('span', { class: 'ref-info' },
         el('strong', {}, refeicao.nome),
-        el('span', { class: 'card-meta' }, jaFeita ? '✓ registrado hoje' : `${padrao.kcal} kcal · ${padrao.proteina} g prot.`),
+        el('span', { class: 'card-meta' }, jaFeita ? '✓ registrado hoje' : `${padrao.kcal} kcal · ${padrao.proteina} g prot.${temPesoProprio ? ' · ⚖️ seus pesos' : ''}`),
         el('span', { class: 'ref-ajustar' }, 'ajustar itens ›'),
       ),
       el('button', {
         class: 'btn-mais', 'aria-label': `Registrar ${refeicao.nome}`,
         onclick: (e) => {
           e.preventDefault(); // não abrir/fechar o cartão
-          registrar(montarRegistro(refeicao, selecaoPadrao(refeicao)));
+          registrar(montarRegistro(refeicao, selecaoPadrao(refeicao), 1, { pesosPadrao }));
         },
       }, '+'),
     ),
@@ -194,13 +246,14 @@ function blocoForaDaRotina() {
 function linhaRegistro(r) {
   const refeicao = buscarRefeicao(r.refeicaoId);
   const detalhe = r.itens.length
-    ? r.itens.map((i) => i.nome).join(', ') + (r.porcao !== 1 ? ` (${rotuloPorcao(r.porcao)})` : '')
+    ? r.itens.map((i) => (r.pesado && i.gramas ? `${i.nome} ${i.gramas}g` : i.nome)).join(', ') + (!r.pesado && r.porcao !== 1 ? ` (${rotuloPorcao(r.porcao)})` : '')
     : 'estimativa';
 
   // Refeição do catálogo: reabre os chips. Avulso: edita kcal/proteína.
   const editor = refeicao
     ? editorRefeicao(refeicao, {
         selecao: selecaoDoRegistro(refeicao, r), porcao: r.porcao, rotuloBotao: 'Salvar alterações',
+        gramas: r.pesado ? Object.fromEntries(r.itens.map((i) => [i.id, i.gramas])) : null,
         aoConfirmar: (novo) => { atualizarRegistroRefeicao(r.id, novo); renderRefeicoes(); mostrarToast('Registro atualizado'); },
       })
     : editorAvulso(r);

@@ -8,7 +8,7 @@
 // grava exatamente o seu dia típico — um toque.
 // ============================================================
 
-import { ALIMENTOS } from './alimentos.js';
+import { ALIMENTOS, nutrientes } from './alimentos.js';
 
 const op = (id, qtd = 1, padrao = false) => ({ id, qtd, padrao });
 
@@ -29,7 +29,7 @@ export const REFEICOES = [
     ],
   },
   {
-    id: 'almoco', nome: 'Almoço (marmita)', emoji: '🍱',
+    id: 'almoco', nome: 'Almoço (marmita)', emoji: '🍱', pesavel: true,
     grupos: [
       { rotulo: 'Mistura', tipo: 'uma', opcoes: [op('frango', 1, true), op('carne-moida'), op('sardinha')] },
       { rotulo: 'Acompanhamentos', tipo: 'varias', opcoes: [op('arroz', 1, true), op('feijao', 1, true), op('pure-batata-doce'), op('pure-batata')] },
@@ -43,7 +43,7 @@ export const REFEICOES = [
     ],
   },
   {
-    id: 'jantar', nome: 'Jantar', emoji: '🍽️',
+    id: 'jantar', nome: 'Jantar', emoji: '🍽️', pesavel: true,
     grupos: [
       { rotulo: 'Base', tipo: 'varias', opcoes: [op('batata-cozida', 1, true), op('arroz', 0.5, true)] },
       { rotulo: 'Mistura', tipo: 'uma', opcoes: [op('sardinha', 1, true), op('frango'), op('carne-moida')] },
@@ -89,15 +89,28 @@ export function alternar(selecao, indiceGrupo, grupo, id) {
   }
 }
 
-/** Itens escolhidos com kcal/proteína já calculados. */
-export function itensDaSelecao(refeicao, selecao, porcao = 1) {
+/**
+ * Peso padrão (g) de um item nesta refeição:
+ * o SEU peso salvo (pesosPadrao) ou a porção caseira do catálogo × qtd.
+ */
+export function gramasPadrao(refeicao, opcao, pesosPadrao = {}) {
+  return pesosPadrao[refeicao.id]?.[opcao.id] ?? (ALIMENTOS[opcao.id]?.porcaoG ?? 0) * opcao.qtd;
+}
+
+/**
+ * Itens escolhidos com kcal/proteína calculados a partir de GRAMAS.
+ *  - gramas digitadas (pesou hoje) valem exatamente como estão;
+ *  - senão: peso padrão × tamanho do prato (P/M/G).
+ */
+export function itensDaSelecao(refeicao, selecao, porcao = 1, { gramas = null, pesosPadrao = {} } = {}) {
   return refeicao.grupos.flatMap((g, i) =>
     g.opcoes.filter((o) => selecao[i].has(o.id)).flatMap((o) => {
       const a = ALIMENTOS[o.id];
       if (!a) { console.warn(`Alimento "${o.id}" não existe em alimentos.js`); return []; }
-      const qtd = o.qtd * porcao;
+      const g = gramas?.[o.id] ?? gramasPadrao(refeicao, o, pesosPadrao) * porcao;
+      const n = nutrientes(o.id, g);
       // 1 casa decimal: evita 99.75000000000001 no armazenamento.
-      return [{ id: o.id, nome: a.nome, qtd, porcao: a.porcao, kcal: umaCasa(a.kcal * qtd), proteina: umaCasa(a.proteina * qtd) }];
+      return [{ id: o.id, nome: a.nome, gramas: Math.round(g), kcal: umaCasa(n.kcal), proteina: umaCasa(n.proteina), conferir: Boolean(a.conferir) }];
     }));
 }
 
@@ -113,9 +126,9 @@ export const somar = (itens) => ({
  * valores ("snapshot"): se você mudar o catálogo depois, o
  * histórico continua mostrando o que valia naquele dia.
  */
-export function montarRegistro(refeicao, selecao, porcao = 1) {
-  const itens = itensDaSelecao(refeicao, selecao, porcao);
-  return { refeicaoId: refeicao.id, nome: refeicao.nome, porcao, itens, ...somar(itens) };
+export function montarRegistro(refeicao, selecao, porcao = 1, opcoes = {}) {
+  const itens = itensDaSelecao(refeicao, selecao, porcao, opcoes);
+  return { refeicaoId: refeicao.id, nome: refeicao.nome, porcao, pesado: Boolean(opcoes.gramas), itens, ...somar(itens) };
 }
 
 /** Para EDITAR um registro: reconstrói a seleção a partir dos itens salvos. */

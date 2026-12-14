@@ -1,0 +1,8 @@
+{
+  "name": "treino-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validar": "node scripts/validar.mjs"
+  }
+}

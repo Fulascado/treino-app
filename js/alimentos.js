@@ -1,42 +1,54 @@
 // ============================================================
-// alimentos.js — catálogo de alimentos POR PORÇÃO CASEIRA.
+// alimentos.js — catálogo de alimentos, valores POR 100 g.
 //
-// Valores por porção (não por 100 g) porque é assim que você come:
-// "2 fatias", "1 concha". Fontes: Tabela TACO (Unicamp) e rótulos
-// comuns de mercado. São estimativas — ajuste aqui se o rótulo do
-// SEU produto for diferente (ex.: o seu iogurte).
+// REGRAS DESTE ARQUIVO (conferidas por scripts/validar.mjs):
+//  1. Tudo está na forma PRONTO PARA CONSUMO (arroz COZIDO, frango
+//     GRELHADO...). 100 g de arroz cru ≈ 358 kcal; cozido ≈ 128.
+//  2. kcal e proteína são por 100 g (ou 100 ml para líquidos).
+//  3. porcaoG = peso da porção caseira padrão. Pode ser substituído
+//     pelo SEU peso real (pesando uma vez) em "Salvar como meu padrão".
+//  4. fonte: de onde veio o número. conferir: true = industrializado
+//     ou estimativa — o rótulo do produto que você compra é melhor.
 //
-// g = peso aproximado da porção (só referência)
+// TACO = Tabela Brasileira de Composição de Alimentos (UNICAMP, 4ª ed.)
+// IBGE = Tabela de composição nutricional da POF (IBGE)
 // ============================================================
 
 export const ALIMENTOS = {
   // ---------- Café / lanches ----------
-  'pao-de-forma':     { nome: 'Pão de forma',      porcao: 'fatia',            g: 25,  kcal: 65,  proteina: 2.3 },
-  'queijo-mussarela': { nome: 'Queijo mussarela',  porcao: 'fatia',            g: 20,  kcal: 66,  proteina: 4.5 },
-  'presunto':         { nome: 'Presunto',          porcao: 'fatia',            g: 15,  kcal: 14,  proteina: 2.2 },
-  'peito-de-peru':    { nome: 'Peito de peru',     porcao: 'fatia',            g: 20,  kcal: 22,  proteina: 3.6 },
-  'mortadela':        { nome: 'Mortadela',         porcao: 'fatia',            g: 15,  kcal: 40,  proteina: 1.8 },
-  'cafe-preto':       { nome: 'Café preto',        porcao: 'xícara, sem açúcar', g: 100, kcal: 3, proteina: 0.2 },
-  'acucar':           { nome: 'Açúcar',            porcao: 'colher de chá',    g: 5,   kcal: 20,  proteina: 0 },
-  'iogurte-pote':     { nome: 'Danone (pote)',     porcao: 'pote',             g: 100, kcal: 100, proteina: 3.5 },
-  'iogurte-caseiro':  { nome: 'Iogurte caseiro',   porcao: 'copo',             g: 170, kcal: 87,  proteina: 7 },
-  'frutas-picadas':   { nome: 'Frutas picadas',    porcao: 'xícara',           g: 150, kcal: 90,  proteina: 1 },
-  'mel':              { nome: 'Mel',               porcao: 'colher de sopa',   g: 20,  kcal: 62,  proteina: 0 },
+  'pao-de-forma':     { nome: 'Pão de forma',       porcao: 'fatia',            porcaoG: 25,  kcal: 266, proteina: 7.6,  fonte: 'IBGE', conferir: true },
+  'queijo-mussarela': { nome: 'Queijo mussarela',   porcao: 'fatia',            porcaoG: 20,  kcal: 330, proteina: 22.6, fonte: 'TACO' },
+  'presunto':         { nome: 'Presunto',           porcao: 'fatia',            porcaoG: 15,  kcal: 94,  proteina: 14.3, fonte: 'TACO (sem capa de gordura)', conferir: true },
+  'peito-de-peru':    { nome: 'Peito de peru',      porcao: 'fatia',            porcaoG: 20,  kcal: 110, proteina: 18,   fonte: 'rótulo típico', conferir: true },
+  'mortadela':        { nome: 'Mortadela',          porcao: 'fatia',            porcaoG: 15,  kcal: 269, proteina: 12,   fonte: 'TACO' },
+  'cafe-preto':       { nome: 'Café preto',         porcao: 'xícara sem açúcar', porcaoG: 100, kcal: 3,   proteina: 0.2,  fonte: 'estimativa' },
+  'acucar':           { nome: 'Açúcar',             porcao: 'colher de chá',    porcaoG: 5,   kcal: 387, proteina: 0,    fonte: 'TACO' },
+  'iogurte-pote':     { nome: 'Danone (pote)',      porcao: 'pote',             porcaoG: 100, kcal: 100, proteina: 3.5,  fonte: 'estimativa', conferir: true },
+  'iogurte-caseiro':  { nome: 'Iogurte caseiro',    porcao: 'copo',             porcaoG: 170, kcal: 51,  proteina: 4.1,  fonte: 'TACO (iogurte natural)' },
+  'frutas-picadas':   { nome: 'Frutas picadas',     porcao: 'xícara',           porcaoG: 150, kcal: 60,  proteina: 0.7,  fonte: 'estimativa (média de frutas)' },
+  'mel':              { nome: 'Mel',                porcao: 'colher de sopa',   porcaoG: 20,  kcal: 304, proteina: 0.3,  fonte: 'IBGE' },
 
   // ---------- Misturas ----------
-  'frango':           { nome: 'Frango',            porcao: 'porção (filé médio)', g: 120, kcal: 191, proteina: 38 },
-  'carne-moida':      { nome: 'Carne moída',       porcao: 'porção',           g: 100, kcal: 212, proteina: 26.7 },
-  'sardinha':         { nome: 'Sardinha em lata',  porcao: 'lata escorrida',   g: 84,  kcal: 190, proteina: 17 },
+  'frango':           { nome: 'Frango grelhado',    porcao: 'filé médio',       porcaoG: 120, kcal: 159, proteina: 32,   fonte: 'TACO (peito sem pele, grelhado)' },
+  'carne-moida':      { nome: 'Carne moída',        porcao: 'porção',           porcaoG: 100, kcal: 212, proteina: 26.7, fonte: 'TACO (acém moído, cozido)' },
+  'sardinha':         { nome: 'Sardinha em lata',   porcao: 'lata escorrida',   porcaoG: 84,  kcal: 208, proteina: 24.6, fonte: 'IBGE (conserva, escorrida)' },
 
   // ---------- Acompanhamentos ----------
-  'arroz':            { nome: 'Arroz',             porcao: '4 colheres de sopa', g: 100, kcal: 128, proteina: 2.5 },
-  'feijao':           { nome: 'Feijão',            porcao: 'concha',           g: 100, kcal: 76,  proteina: 4.8 },
-  'pure-batata':      { nome: 'Purê de batata',    porcao: 'porção',           g: 100, kcal: 90,  proteina: 1.8 },
-  'pure-batata-doce': { nome: 'Purê de batata-doce', porcao: 'porção',         g: 100, kcal: 90,  proteina: 0.9 },
-  'batata-cozida':    { nome: 'Batata cozida',     porcao: 'porção',           g: 150, kcal: 78,  proteina: 1.8 },
-  'salada':           { nome: 'Salada',            porcao: 'pote, sem molho',  g: 100, kcal: 30,  proteina: 1.5 },
+  'arroz':            { nome: 'Arroz',              porcao: '4 colheres de sopa', porcaoG: 100, kcal: 128, proteina: 2.5, fonte: 'TACO (tipo 1, cozido)' },
+  'feijao':           { nome: 'Feijão',             porcao: 'concha média',     porcaoG: 80,  kcal: 76,  proteina: 4.8,  fonte: 'TACO (carioca, cozido)' },
+  'pure-batata':      { nome: 'Purê de batata',     porcao: 'porção',           porcaoG: 100, kcal: 90,  proteina: 1.8,  fonte: 'estimativa (com leite/manteiga)', conferir: true },
+  'pure-batata-doce': { nome: 'Purê de batata-doce', porcao: 'porção',          porcaoG: 100, kcal: 85,  proteina: 1.2,  fonte: 'estimativa (com leite)', conferir: true },
+  'batata-cozida':    { nome: 'Batata cozida',      porcao: 'porção',           porcaoG: 150, kcal: 69,  proteina: 1.5,  fonte: 'média TACO (52) e IBGE (86)' },
+  'salada':           { nome: 'Salada',             porcao: 'pote sem molho',   porcaoG: 100, kcal: 25,  proteina: 1.2,  fonte: 'estimativa (folhas e legumes crus)' },
 
   // ---------- Sobremesa / bebida ----------
-  'fruta':            { nome: 'Fruta',             porcao: 'unidade média',    g: 130, kcal: 70,  proteina: 0.8 },
-  'suco':             { nome: 'Suco',              porcao: 'copo 200 ml',      g: 200, kcal: 100, proteina: 1 },
+  'fruta':            { nome: 'Fruta',              porcao: 'unidade média',    porcaoG: 130, kcal: 55,  proteina: 0.6,  fonte: 'estimativa (média de frutas)' },
+  'suco':             { nome: 'Suco',               porcao: 'copo 200 ml',      porcaoG: 200, kcal: 50,  proteina: 0.5,  fonte: 'estimativa (suco natural)', conferir: true },
 };
+
+/** kcal e proteína de uma quantidade em gramas. */
+export function nutrientes(id, gramas) {
+  const a = ALIMENTOS[id];
+  if (!a) return null;
+  return { kcal: (a.kcal * gramas) / 100, proteina: (a.proteina * gramas) / 100 };
+}

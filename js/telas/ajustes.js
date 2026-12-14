@@ -6,7 +6,8 @@ import { PERFIS_VOZ, fala } from '../falas.js';
 import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
 import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, treinosDeHoje, analisarBackup, importarBackup } from '../store.js';
-import { ROTINAS, OBJETIVOS, metasDoDia, formatarKcal } from '../metabolismo.js';
+import { ROTINAS, OBJETIVOS, formatarKcal } from '../metabolismo.js';
+import { metasDeHoje } from '../resumo.js';
 import { $, el, preencher, mostrarToast } from '../ui.js';
 
 export function renderAjustes() {
@@ -65,7 +66,7 @@ export function renderAjustes() {
 
 function secaoPerfil(perfil) {
   const resultado = el('div', { class: 'resultado-metas' });
-  const atualizar = () => preencher(resultado, resumoMetas(lerConfig().perfil));
+  const atualizar = () => preencher(resultado, resumoMetas());
   atualizar();
 
   // Campos numéricos: salvam ao sair do campo e só atualizam o
@@ -102,19 +103,26 @@ function secaoPerfil(perfil) {
   );
 }
 
-function resumoMetas(perfil) {
-  const kcalHoje = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
-  const m = metasDoDia(perfil, kcalHoje);
+function resumoMetas() {
+  const m = metasDeHoje();
   if (!m) return el('p', { class: 'card-meta' }, 'Preencha peso, altura, idade e sexo para ver suas metas.');
+  const calibrado = m.fonteGasto === 'calibrado';
   return [
     el('div', { class: 'metas-grade' },
       el('div', {}, el('span', {}, 'Meta de hoje'), el('strong', {}, formatarKcal(m.metaKcal))),
       el('div', {}, el('span', {}, 'Proteína'), el('strong', {}, `${m.proteinaG} g`)),
     ),
-    el('p', { class: 'card-meta' },
-      `Gasto basal ${formatarKcal(m.basal)} · com a rotina ${formatarKcal(m.gastoRotina)}`,
-      m.kcalTreinosHoje ? ` · + ${formatarKcal(m.kcalTreinosHoje)} do treino de hoje` : ''),
-    el('p', { class: 'card-meta' }, 'Estimativas (±10%). Ajustamos pelo seu peso ao longo das semanas.'),
+    el('ul', { class: 'conta' },
+      el('li', {}, `Gasto basal (Mifflin-St Jeor): ${formatarKcal(m.basal)}`),
+      el('li', {}, calibrado
+        ? `Gasto da rotina MEDIDO pelos seus dados: ${formatarKcal(m.gastoRotina)} (fórmula daria ${formatarKcal(m.gastoFormula)})`
+        : `Com a rotina (fator FAO): ${formatarKcal(m.gastoRotina)} — faixa provável ${formatarKcal(m.faixaGasto[0])}–${formatarKcal(m.faixaGasto[1])}`),
+      m.kcalTreinosHoje ? el('li', {}, `+ treino de hoje: ${formatarKcal(m.kcalTreinosHoje)}`) : null,
+      el('li', {}, `Proteína: ${m.pesoReferencia} kg de referência × fator do objetivo (faixa útil ${m.proteinaFaixa[0]}–${m.proteinaFaixa[1]} g)`),
+    ),
+    el('p', { class: 'card-meta' }, calibrado
+      ? '✓ Meta calibrada com o seu peso real.'
+      : 'Equações erram ±10% de pessoa para pessoa. Registre o peso em Histórico: em ~4 semanas o app mede o SEU gasto real.'),
   ];
 }
 

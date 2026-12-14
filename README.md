@@ -53,6 +53,9 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/refeicoes.js` | Suas refeições prontas, estimativas rápidas e cálculos |
 | `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
 | `sw.js` + `manifest.json` | PWA: instala como app e funciona offline |
+| `js/calibracao.js` | Gasto real medido pelo seu peso + o que você comeu |
+| `js/resumo.js` | Junta dados e cálculos: todas as telas mostram os mesmos números |
+| `scripts/validar.mjs` | Confere os dados (alimentos, refeições, treinos, anilhas) |
 | `js/store.js` | **Único** ponto de acesso aos dados (localStorage hoje) |
 | `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases |
 
@@ -61,3 +64,21 @@ Backup dos dados (no console): `__treino.exportar()`
 1. Mude `VERSAO` no topo do `sw.js` (ex.: `v0.7.0` → `v0.7.1`).
 2. Se criou um arquivo novo em `js/`, adicione-o à lista `ESQUELETO` do `sw.js`.
 3. Commit + push. O código é buscado na rede primeiro, então o celular pega a versão nova na próxima abertura com internet.
+
+## Validar os dados antes de publicar
+
+```bash
+npm run validar      # ou: node scripts/validar.mjs
+```
+Confere: alimentos com fonte e valores fisicamente possíveis, refeições e treinos apontando para itens que existem, cargas montáveis com as suas anilhas e metas razoáveis para perfis variados.
+
+## De onde vêm os números
+
+| Dado | Fonte |
+|---|---|
+| Gasto basal | Mifflin-St Jeor (a equação mais confiável em revisões sistemáticas, inclusive na obesidade) |
+| Rotina | Fatores de atividade (PAL) da FAO/OMS/ONU: sedentário 1,40–1,69 |
+| Treino | METs do Compendium of Physical Activities 2024, em gasto **líquido** (acima do repouso) |
+| Proteína | 1,6 g/kg do peso de referência (limitado ao IMC 30) |
+| Alimentos | TACO (UNICAMP) e IBGE, valores por 100 g prontos para consumo |
+| Gasto real | Calibração: média do que você comeu + tendência do peso em 4 semanas |
