@@ -5,9 +5,9 @@
 import { PERFIS_VOZ, fala } from '../falas.js';
 import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
-import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, treinosDeHoje } from '../store.js';
+import { lerConfig, salvarConfig, salvarPerfil, exportarJSON, treinosDeHoje, analisarBackup, importarBackup } from '../store.js';
 import { ROTINAS, OBJETIVOS, metasDoDia, formatarKcal } from '../metabolismo.js';
-import { $, el, preencher } from '../ui.js';
+import { $, el, preencher, mostrarToast } from '../ui.js';
 
 export function renderAjustes() {
   const config = lerConfig();
@@ -50,8 +50,13 @@ export function renderAjustes() {
           }, String(n)))),
     ),
 
-    secao('💾 Backup', 'Seus dados ficam só neste celular. Baixe uma cópia de vez em quando.',
-      el('button', { class: 'btn-secundario', onclick: baixarBackup }, 'Baixar backup (.json)'),
+    secao('💾 Backup', 'Seus dados ficam só neste celular. Baixe uma cópia de vez em quando (e guarde no Drive, por exemplo).',
+      el('div', { class: 'opcoes-seg' },
+        el('button', { class: 'opcao', onclick: baixarBackup }, '⬇️ Baixar backup'),
+        el('button', { class: 'opcao', onclick: () => $('arquivo-backup').click() }, '⬆️ Restaurar'),
+      ),
+      el('input', { id: 'arquivo-backup', type: 'file', accept: '.json,application/json', hidden: true, onchange: escolherArquivo }),
+      el('div', { id: 'confirmar-backup' }),
     ),
   );
 }
@@ -126,6 +131,29 @@ function escolherVoz(chave) {
   definirPerfilVoz(PERFIS_VOZ[chave]);
   falar(fala(chave, 'teste'), { interromper: true });
   renderAjustes();
+}
+
+/** Lê o arquivo, VALIDA, e só substitui depois de você confirmar. */
+async function escolherArquivo(e) {
+  const arquivo = e.target.files[0];
+  e.target.value = ''; // permite escolher o mesmo arquivo de novo
+  if (!arquivo) return;
+  const area = $('confirmar-backup');
+  try {
+    const { dados, treinos, refeicoes } = analisarBackup(await arquivo.text());
+    preencher(area, el('div', { class: 'card confirmar' },
+      el('p', {}, `Backup com ${treinos} treinos e ${refeicoes} refeições.`),
+      el('p', { class: 'card-meta' }, 'Isso SUBSTITUI os dados atuais deste celular.'),
+      el('div', { class: 'opcoes-seg' },
+        el('button', { class: 'opcao', 'aria-pressed': 'true', onclick: () => {
+          if (importarBackup(dados)) { mostrarToast('Backup restaurado ✓'); renderAjustes(); }
+        } }, 'Substituir'),
+        el('button', { class: 'opcao', onclick: () => preencher(area) }, 'Cancelar'),
+      ),
+    ));
+  } catch (erro) {
+    preencher(area, el('p', { class: 'erro' }, `⚠️ ${erro.message}`));
+  }
 }
 
 function baixarBackup() {

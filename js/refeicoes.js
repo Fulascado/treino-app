@@ -63,6 +63,9 @@ export const ESTIMATIVAS_RAPIDAS = [
 
 // Lista (e não objeto): em objetos o JS põe a chave "1" antes de "0.75",
 // e os botões sairiam na ordem M, P, G.
+/** Beliscos: café com açúcar, um doce, um pão de queijo... */
+export const AJUSTES_RAPIDOS = [100, 200, 300];
+
 export const PORCOES = [[0.75, 'P'], [1, 'M'], [1.5, 'G']];
 export const rotuloPorcao = (fator) => PORCOES.find(([f]) => f === fator)?.[1] ?? '';
 
@@ -77,7 +80,8 @@ export function selecaoPadrao(refeicao) {
 export function alternar(selecao, indiceGrupo, grupo, id) {
   const atual = selecao[indiceGrupo];
   if (grupo.tipo === 'uma') {
-    selecao[indiceGrupo] = new Set([id]);
+    // Tocar no já escolhido desmarca (ex.: pão só com queijo, sem frio).
+    selecao[indiceGrupo] = atual.has(id) ? new Set() : new Set([id]);
   } else if (atual.has(id)) {
     atual.delete(id);
   } else {
@@ -88,12 +92,16 @@ export function alternar(selecao, indiceGrupo, grupo, id) {
 /** Itens escolhidos com kcal/proteína já calculados. */
 export function itensDaSelecao(refeicao, selecao, porcao = 1) {
   return refeicao.grupos.flatMap((g, i) =>
-    g.opcoes.filter((o) => selecao[i].has(o.id)).map((o) => {
+    g.opcoes.filter((o) => selecao[i].has(o.id)).flatMap((o) => {
       const a = ALIMENTOS[o.id];
+      if (!a) { console.warn(`Alimento "${o.id}" não existe em alimentos.js`); return []; }
       const qtd = o.qtd * porcao;
-      return { id: o.id, nome: a.nome, qtd, porcao: a.porcao, kcal: a.kcal * qtd, proteina: a.proteina * qtd };
+      // 1 casa decimal: evita 99.75000000000001 no armazenamento.
+      return [{ id: o.id, nome: a.nome, qtd, porcao: a.porcao, kcal: umaCasa(a.kcal * qtd), proteina: umaCasa(a.proteina * qtd) }];
     }));
 }
+
+const umaCasa = (n) => Math.round(n * 10) / 10;
 
 export const somar = (itens) => ({
   kcal: Math.round(itens.reduce((s, i) => s + i.kcal, 0)),
@@ -109,6 +117,14 @@ export function montarRegistro(refeicao, selecao, porcao = 1) {
   const itens = itensDaSelecao(refeicao, selecao, porcao);
   return { refeicaoId: refeicao.id, nome: refeicao.nome, porcao, itens, ...somar(itens) };
 }
+
+/** Para EDITAR um registro: reconstrói a seleção a partir dos itens salvos. */
+export function selecaoDoRegistro(refeicao, registro) {
+  const ids = new Set(registro.itens.map((i) => i.id));
+  return refeicao.grupos.map((g) => new Set(g.opcoes.filter((o) => ids.has(o.id)).map((o) => o.id)));
+}
+
+export const buscarRefeicao = (id) => REFEICOES.find((r) => r.id === id);
 
 /** Texto curto para opções: "2 fatias", "½ porção". */
 export function textoQtd(qtd) {

@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#0f1115">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'self'; form-action 'none'">
   <title>Treino em Casa</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css">
   <script type="module" src="js/main.js"></script>
 </head>
@@ -30,6 +33,7 @@
 
     <!-- A semana em bolinhas: seg a dom -->
     <div id="semana" class="semana" aria-label="Treinos desta semana"></div>
+    <div id="hoje" class="hoje"></div>
 
     <button id="btn-iniciar" class="btn-principal">▶ Só 14 minutos</button>
     <a href="#/treinos" class="btn-secundario">Escolher outro treino</a>
@@ -39,7 +43,6 @@
       Se quiser parar depois disso, pare — <strong>já conta</strong>.
     </p>
     <p id="ultimo-treino" class="card-meta"></p>
-    <div id="hoje" class="card hoje"></div>
   </section>
 
   <section id="tela-treinos" class="tela tela-app" hidden>
@@ -85,7 +88,7 @@
 
     <footer class="treino-rodape">
       <div class="barra"><div id="barra-progresso" class="barra-preenchida"></div></div>
-      <button id="btn-encerrar" class="btn-secundario">Parar</button>
+      <button id="btn-encerrar" class="btn-secundario btn-segurar"><span class="segurar-fundo"></span><span id="texto-encerrar">Segure para parar</span></button>
       <p class="hint">Toque em qualquer lugar para pausar</p>
     </footer>
 
@@ -110,16 +113,18 @@
     <p id="msg-recompensa" class="msg-recompensa"></p>
     <p id="kcal-recompensa" class="kcal-recompensa"></p>
     <p id="resumo-semana" class="resumo"></p>
+    <div id="sugestao-recompensa" class="sugestao-wrap"></div>
     <button id="btn-voltar" class="btn-secundario">Fechar</button>
   </section>
 
   <!-- ================= BARRA INFERIOR ================= -->
+  <!-- Ícones: Lucide (lucide.dev), licença ISC — embutidos, sem CDN. -->
   <nav class="barra-nav" aria-label="Menu principal">
-    <a href="#/inicio" data-rota="inicio"><span>🏠</span>Início</a>
-    <a href="#/treinos" data-rota="treinos"><span>💪</span>Treinos</a>
-    <a href="#/refeicoes" data-rota="refeicoes"><span>🍽️</span>Refeições</a>
-    <a href="#/historico" data-rota="historico"><span>📈</span>Histórico</a>
-    <a href="#/ajustes" data-rota="ajustes"><span>⚙️</span>Ajustes</a>
+    <a href="#/inicio" data-rota="inicio"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</a>
+    <a href="#/treinos" data-rota="treinos"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>Treinos</a>
+    <a href="#/refeicoes" data-rota="refeicoes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>Refeições</a>
+    <a href="#/historico" data-rota="historico"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Histórico</a>
+    <a href="#/ajustes" data-rota="ajustes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Ajustes</a>
   </nav>
 
 </body>

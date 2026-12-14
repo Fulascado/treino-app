@@ -1,19 +1,22 @@
 // ============================================================
 // telas/refeicoes.js — registrar o que comeu com o mínimo de toques.
 //
-//  ⚡ Meu dia típico  -> registra todas as refeições ainda não feitas hoje
-//  ↺ Repetir ontem    -> copia os registros de ontem
+//  ⚡ Meu dia típico  -> registra as refeições que ainda faltam hoje
+//  ↺ Repetir ontem    -> copia de ontem só o que ainda não tem hoje
 //  +                  -> registra UMA refeição do jeito padrão
 //  toque no nome      -> abre para trocar itens e porção (P/M/G)
+//  toque num registro -> edita o que já foi registrado
+// Todo registro mostra um aviso com "Desfazer" na base da tela.
 // ============================================================
 
-import { REFEICOES, ESTIMATIVAS_RAPIDAS, PORCOES, rotuloPorcao, selecaoPadrao, alternar,
+import { REFEICOES, ESTIMATIVAS_RAPIDAS, AJUSTES_RAPIDOS, PORCOES, rotuloPorcao,
+         selecaoPadrao, selecaoDoRegistro, buscarRefeicao, alternar,
          itensDaSelecao, somar, montarRegistro, textoQtd } from '../refeicoes.js';
 import { ALIMENTOS } from '../alimentos.js';
 import { metasDoDia } from '../metabolismo.js';
-import { salvarRegistroRefeicao, refeicoesDoDia, removerRegistroRefeicao, totaisPorDia,
-         chaveDia, treinosDeHoje, lerConfig } from '../store.js';
-import { $, el, preencher, medidor } from '../ui.js';
+import { salvarRegistroRefeicao, atualizarRegistroRefeicao, refeicoesDoDia,
+         removerRegistrosRefeicao, totaisPorDia, chaveDia, treinosDeHoje, lerConfig } from '../store.js';
+import { $, el, preencher, medidor, medidorFaixa, mostrarToast } from '../ui.js';
 
 export function renderRefeicoes() {
   const hoje = refeicoesDoDia();
@@ -21,15 +24,18 @@ export function renderRefeicoes() {
   const kcalTreino = treinosDeHoje().reduce((s, r) => s + (r.kcal ?? 0), 0);
   const metas = metasDoDia(lerConfig().perfil, kcalTreino);
   const feitas = new Set(hoje.map((r) => r.refeicaoId));
-  const ontem = refeicoesDoDia(chaveDia(Date.now() - 86_400_000));
   const pendentes = REFEICOES.filter((r) => !feitas.has(r.id));
+  const deOntem = copiaveisDeOntem(hoje);
 
   preencher($('refeicoes-conteudo'),
     // ---------- Resumo do dia ----------
     el('div', { class: 'card resumo-dia' },
-      medidor('Calorias', totais.kcal, metas?.metaKcal, 'kcal'),
-      medidor('Proteína', totais.proteina, metas?.proteinaG, 'g'),
-      metas ? null : el('a', { class: 'link', href: '#/ajustes' }, 'Complete o perfil em Ajustes para ver as metas'),
+      metas
+        ? medidorFaixa('Calorias', totais.kcal, metas.metaKcal)
+        : medidor('Calorias', totais.kcal, null, 'kcal'),
+      medidor('Proteína', totais.proteina, metas?.proteinaG, 'g',
+        metas ? (totais.proteina >= metas.proteinaG ? '✓ meta de proteína batida' : `faltam ${Math.round(metas.proteinaG - totais.proteina)} g`) : ''),
+      metas ? null : el('a', { class: 'link-botao', href: '#/ajustes' }, 'Configurar metas →'),
       textoMediaSemana(),
     ),
 
@@ -37,12 +43,12 @@ export function renderRefeicoes() {
     el('div', { class: 'atalhos' },
       el('button', {
         class: 'btn-atalho', disabled: pendentes.length === 0,
-        onclick: () => { pendentes.forEach((r) => salvarRegistroRefeicao(montarRegistro(r, selecaoPadrao(r)))); renderRefeicoes(); },
+        onclick: () => registrarVarios(pendentes.map((r) => montarRegistro(r, selecaoPadrao(r))), 'do dia típico'),
       }, '⚡ Meu dia típico', el('small', {}, pendentes.length ? `${pendentes.length} refeições` : 'tudo registrado')),
       el('button', {
-        class: 'btn-atalho', disabled: ontem.length === 0 || hoje.length > 0,
-        onclick: () => { ontem.forEach(({ id, data, dia, ...resto }) => salvarRegistroRefeicao(resto)); renderRefeicoes(); },
-      }, '↺ Repetir ontem', el('small', {}, ontem.length ? `${ontem.length} registros` : 'nada ontem')),
+        class: 'btn-atalho', disabled: deOntem.length === 0,
+        onclick: () => registrarVarios(deOntem, 'de ontem'),
+      }, '↺ Repetir ontem', el('small', {}, deOntem.length ? `${deOntem.length} registros` : 'nada a copiar')),
     ),
 
     // ---------- Suas refeições ----------
@@ -50,8 +56,8 @@ export function renderRefeicoes() {
     ...REFEICOES.map((r) => cartaoRefeicao(r, feitas.has(r.id))),
 
     // ---------- Fora da rotina ----------
-    el('h3', {}, 'Fora da rotina / fim de semana'),
-    blocoEstimativas(),
+    el('h3', {}, 'Fora da rotina'),
+    blocoForaDaRotina(),
 
     // ---------- O que já foi registrado ----------
     el('h3', {}, `Hoje (${hoje.length})`),
@@ -61,46 +67,75 @@ export function renderRefeicoes() {
   );
 }
 
-// ---------------- Cartão de uma refeição ----------------
+// ---------------- Registrar com "Desfazer" ----------------
 
-function cartaoRefeicao(refeicao, jaFeita) {
-  // Estado local deste cartão (não vai para o store até registrar).
-  let selecao = selecaoPadrao(refeicao);
-  let porcao = 1;
-  const padrao = somar(itensDaSelecao(refeicao, selecao));
+function registrar(registro) {
+  const salvo = salvarRegistroRefeicao(registro);
+  renderRefeicoes();
+  mostrarToast(`+${registro.kcal} kcal · ${registro.nome}`, {
+    acao: { rotulo: 'Desfazer', fn: () => { removerRegistrosRefeicao(salvo.id); renderRefeicoes(); } },
+  });
+}
 
-  const total = el('strong', { class: 'total-ao-vivo' });
+function registrarVarios(registros, origem) {
+  const ids = registros.map((r) => salvarRegistroRefeicao(r).id);
+  const kcal = registros.reduce((s, r) => s + r.kcal, 0);
+  renderRefeicoes();
+  mostrarToast(`${ids.length} registros ${origem} · +${kcal.toLocaleString('pt-BR')} kcal`, {
+    acao: { rotulo: 'Desfazer', fn: () => { removerRegistrosRefeicao(...ids); renderRefeicoes(); } },
+  });
+}
+
+/** De ontem, só as refeições que hoje ainda não têm (e os avulsos). */
+function copiaveisDeOntem(hoje) {
+  const ontem = refeicoesDoDia(chaveDia(Date.now() - 86_400_000));
+  const jaTem = new Set(hoje.map((r) => (buscarRefeicao(r.refeicaoId) ? r.refeicaoId : `${r.nome}|${r.kcal}`)));
+  return ontem
+    .filter((r) => !jaTem.has(buscarRefeicao(r.refeicaoId) ? r.refeicaoId : `${r.nome}|${r.kcal}`))
+    .map(({ id, data, dia, ...resto }) => resto);
+}
+
+// ---------------- Editor (usado para registrar E para editar) ----------------
+
+/**
+ * Chips por grupo + P/M/G + total ao vivo + botão de confirmar.
+ * aoConfirmar recebe o registro montado.
+ */
+function editorRefeicao(refeicao, { selecao, porcao = 1, rotuloBotao, aoConfirmar }) {
   const corpo = el('div', { class: 'ref-corpo' });
 
-  function desenharCorpo() {
+  function desenhar() {
     const t = somar(itensDaSelecao(refeicao, selecao, porcao));
-    total.textContent = `${t.kcal} kcal · ${t.proteina} g proteína`;
-
     preencher(corpo,
       ...refeicao.grupos.map((g, i) => el('div', { class: 'grupo' },
-        el('span', { class: 'grupo-rotulo' }, g.rotulo, g.tipo === 'uma' ? ' (escolha 1)' : ''),
+        el('span', { class: 'grupo-rotulo' }, g.rotulo, g.tipo === 'uma' ? ' (escolha 1 ou nenhum)' : ''),
         el('div', { class: 'chips' },
           g.opcoes.map((o) => el('button', {
             class: 'chip', 'aria-pressed': String(selecao[i].has(o.id)),
-            onclick: () => { alternar(selecao, i, g, o.id); desenharCorpo(); },
-          }, `${textoQtd(o.qtd)} ${ALIMENTOS[o.id].nome}`.trim()))),
+            onclick: () => { alternar(selecao, i, g, o.id); desenhar(); },
+          }, `${textoQtd(o.qtd)} ${ALIMENTOS[o.id]?.nome ?? o.id}`.trim()))),
       )),
       el('div', { class: 'grupo' },
         el('span', { class: 'grupo-rotulo' }, 'Tamanho do prato'),
         el('div', { class: 'opcoes-seg opcoes-3' },
           PORCOES.map(([fator, rotulo]) => el('button', {
             class: 'opcao', 'aria-pressed': String(porcao === fator),
-            onclick: () => { porcao = fator; desenharCorpo(); },
+            onclick: () => { porcao = fator; desenhar(); },
           }, rotulo))),
       ),
-      total,
+      el('strong', { class: 'total-ao-vivo' }, `${t.kcal} kcal · ${t.proteina} g proteína`),
       el('button', {
-        class: 'btn-principal btn-registrar',
-        onclick: () => { salvarRegistroRefeicao(montarRegistro(refeicao, selecao, porcao)); renderRefeicoes(); },
-      }, 'Registrar'),
+        class: 'btn-principal btn-registrar', disabled: t.kcal === 0,
+        onclick: () => aoConfirmar(montarRegistro(refeicao, selecao, porcao)),
+      }, rotuloBotao),
     );
   }
-  desenharCorpo();
+  desenhar();
+  return corpo;
+}
+
+function cartaoRefeicao(refeicao, jaFeita) {
+  const padrao = somar(itensDaSelecao(refeicao, selecaoPadrao(refeicao)));
 
   return el('details', { class: `card refeicao${jaFeita ? ' feita' : ''}` },
     el('summary', {},
@@ -108,63 +143,108 @@ function cartaoRefeicao(refeicao, jaFeita) {
       el('span', { class: 'ref-info' },
         el('strong', {}, refeicao.nome),
         el('span', { class: 'card-meta' }, jaFeita ? '✓ registrado hoje' : `${padrao.kcal} kcal · ${padrao.proteina} g prot.`),
+        el('span', { class: 'ref-ajustar' }, 'ajustar itens ›'),
       ),
       el('button', {
         class: 'btn-mais', 'aria-label': `Registrar ${refeicao.nome}`,
         onclick: (e) => {
           e.preventDefault(); // não abrir/fechar o cartão
-          salvarRegistroRefeicao(montarRegistro(refeicao, selecaoPadrao(refeicao)));
-          renderRefeicoes();
+          registrar(montarRegistro(refeicao, selecaoPadrao(refeicao)));
         },
       }, '+'),
     ),
-    corpo,
+    editorRefeicao(refeicao, { selecao: selecaoPadrao(refeicao), rotuloBotao: 'Registrar', aoConfirmar: registrar }),
   );
 }
 
-// ---------------- Estimativas rápidas ----------------
+// ---------------- Fora da rotina ----------------
 
-function blocoEstimativas() {
+function blocoForaDaRotina() {
   const nome = el('input', { class: 'campo', placeholder: 'O que comeu (opcional)' });
-  const kcal = el('input', { class: 'campo', type: 'number', inputmode: 'numeric', placeholder: 'kcal' });
-  const prot = el('input', { class: 'campo', type: 'number', inputmode: 'numeric', placeholder: 'proteína (g)' });
+  const prot = el('input', { class: 'campo', type: 'number', inputmode: 'numeric', placeholder: 'prot. (g)' });
+  const botao = el('button', { class: 'btn-secundario btn-adicionar' }, 'Adicionar');
+  const kcal = el('input', {
+    class: 'campo', type: 'number', inputmode: 'numeric', placeholder: 'kcal',
+    // Botão "acende" quando há um número de kcal: sinal de que está pronto.
+    oninput: () => botao.classList.toggle('pronto', Number(kcal.value) > 0),
+  });
+  botao.addEventListener('click', () => {
+    const k = Number(kcal.value);
+    if (!k) { kcal.focus(); return; }
+    registrar({ refeicaoId: 'livre', nome: nome.value.trim() || 'Lançamento livre', porcao: 1, itens: [], kcal: k, proteina: Number(prot.value) || 0 });
+  });
+
+  const avulso = (nomeReg, k, p = 0) => ({ refeicaoId: 'estimativa', nome: nomeReg, porcao: 1, itens: [], kcal: k, proteina: p });
 
   return el('div', { class: 'card estimativas' },
-    el('p', { class: 'card-meta' }, 'Um toque registra uma estimativa média. Melhor estimar do que não registrar.'),
+    el('span', { class: 'grupo-rotulo' }, 'Belisco / extra'),
     el('div', { class: 'chips' },
-      ESTIMATIVAS_RAPIDAS.map((e) => el('button', {
-        class: 'chip',
-        onclick: () => { salvarRegistroRefeicao({ refeicaoId: 'estimativa', nome: e.nome, porcao: 1, itens: [], kcal: e.kcal, proteina: e.proteina }); renderRefeicoes(); },
-      }, `${e.nome} · ${e.kcal}`))),
+      AJUSTES_RAPIDOS.map((k) => el('button', { class: 'chip chip-ajuste', onclick: () => registrar(avulso(`Extra +${k}`, k)) }, `+${k}`))),
+    el('span', { class: 'grupo-rotulo' }, 'Refeição fora / fim de semana'),
+    el('div', { class: 'chips' },
+      ESTIMATIVAS_RAPIDAS.map((e) => el('button', { class: 'chip', onclick: () => registrar(avulso(e.nome, e.kcal, e.proteina)) }, `${e.nome} · ${e.kcal}`))),
+    el('span', { class: 'grupo-rotulo' }, 'Digitar'),
     el('div', { class: 'linha-livre' }, nome, kcal, prot),
-    el('button', {
-      class: 'btn-secundario',
-      onclick: () => {
-        const k = Number(kcal.value);
-        if (!k) { kcal.focus(); return; }
-        salvarRegistroRefeicao({ refeicaoId: 'livre', nome: nome.value.trim() || 'Lançamento livre', porcao: 1, itens: [], kcal: k, proteina: Number(prot.value) || 0 });
-        renderRefeicoes();
-      },
-    }, 'Adicionar'),
+    botao,
   );
 }
 
-// ---------------- Registros de hoje ----------------
+// ---------------- Registros de hoje (com edição) ----------------
 
 function linhaRegistro(r) {
+  const refeicao = buscarRefeicao(r.refeicaoId);
   const detalhe = r.itens.length
     ? r.itens.map((i) => i.nome).join(', ') + (r.porcao !== 1 ? ` (${rotuloPorcao(r.porcao)})` : '')
     : 'estimativa';
-  return el('div', { class: 'card linha-registro' },
-    el('div', {},
-      el('strong', {}, r.nome),
-      el('span', { class: 'card-meta' }, detalhe),
+
+  // Refeição do catálogo: reabre os chips. Avulso: edita kcal/proteína.
+  const editor = refeicao
+    ? editorRefeicao(refeicao, {
+        selecao: selecaoDoRegistro(refeicao, r), porcao: r.porcao, rotuloBotao: 'Salvar alterações',
+        aoConfirmar: (novo) => { atualizarRegistroRefeicao(r.id, novo); renderRefeicoes(); mostrarToast('Registro atualizado'); },
+      })
+    : editorAvulso(r);
+
+  return el('details', { class: 'card linha-registro' },
+    el('summary', {},
+      el('div', { class: 'reg-info' },
+        el('strong', {}, r.nome),
+        el('span', { class: 'card-meta' }, detalhe),
+      ),
+      el('span', { class: 'reg-kcal' }, `${r.kcal}`, el('small', {}, ' kcal')),
+      el('button', {
+        class: 'btn-remover', 'aria-label': `Remover ${r.nome}`,
+        onclick: (e) => {
+          e.preventDefault();
+          const { id, ...copia } = r;
+          removerRegistrosRefeicao(id);
+          renderRefeicoes();
+          mostrarToast(`${r.nome} removido`, {
+            acao: { rotulo: 'Desfazer', fn: () => { salvarRegistroRefeicao(copia, copia.dia); renderRefeicoes(); } },
+          });
+        },
+      }, '✕'),
     ),
-    el('span', { class: 'reg-kcal' }, `${r.kcal}`, el('small', {}, ' kcal')),
+    editor,
+  );
+}
+
+function editorAvulso(r) {
+  const kcal = el('input', { class: 'campo', type: 'number', inputmode: 'numeric', value: r.kcal });
+  const prot = el('input', { class: 'campo', type: 'number', inputmode: 'numeric', value: r.proteina });
+  return el('div', { class: 'ref-corpo' },
+    el('div', { class: 'linha-livre linha-2' },
+      el('label', {}, el('span', { class: 'grupo-rotulo' }, 'kcal'), kcal),
+      el('label', {}, el('span', { class: 'grupo-rotulo' }, 'proteína (g)'), prot),
+    ),
     el('button', {
-      class: 'btn-remover', 'aria-label': `Remover ${r.nome}`,
-      onclick: () => { removerRegistroRefeicao(r.id); renderRefeicoes(); },
-    }, '✕'),
+      class: 'btn-principal btn-registrar',
+      onclick: () => {
+        atualizarRegistroRefeicao(r.id, { kcal: Number(kcal.value) || 0, proteina: Number(prot.value) || 0 });
+        renderRefeicoes();
+        mostrarToast('Registro atualizado');
+      },
+    }, 'Salvar alterações'),
   );
 }
 

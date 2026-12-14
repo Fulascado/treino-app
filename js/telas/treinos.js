@@ -9,6 +9,7 @@ import { montarLado, descreverLado, pesoTotalHalter } from '../anilhas.js';
 import { lerConfig } from '../store.js';
 import { kcalDoTreino } from '../metabolismo.js';
 import { iniciarTreino } from '../player.js';
+import { cartaoSugestao } from './sugestao.js';
 import { $, el, preencher } from '../ui.js';
 
 export function renderTreinos(nivel) {
@@ -47,6 +48,7 @@ function detalhe(treino) {
       `${minutosDoTreino(treino)} min · ${circuito.voltas} voltas · ${circuito.trabalho}s fazendo / ${circuito.transicao}s de transição`),
     blocoKcal(treino),
 
+    usaHalteres(treino) && cartaoSugestao(() => renderTreinos(treino.nivel)),
     usaHalteres(treino) && blocoMontagem(),
 
     el('button', { class: 'btn-principal', onclick: () => iniciarTreino(treino) }, '▶ Começar'),

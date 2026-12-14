@@ -11,7 +11,8 @@ import { manterTelaLigada, liberarTela } from './wakelock.js';
 import { PERFIS_VOZ, fala, arquivosDoTreino } from './falas.js';
 import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig } from './store.js';
 import { mostrarSecao, irPara } from './router.js';
-import { $, formatarTempo } from './ui.js';
+import { $, preencher, formatarTempo, fecharToast } from './ui.js';
+import { cartaoSugestao } from './telas/sugestao.js';
 
 const MINIMO_PARA_CONTAR = 5 * 60; // o "contrato dos 5 minutos"
 const CIRC_ETAPA = 2 * Math.PI * 54; // circunferência do anel do contador
@@ -50,6 +51,7 @@ export function iniciarTreino(treino) {
   manterTelaLigada();                     // sem await: a tela aparece na hora
 
   avisouCincoMin = false;
+  fecharToast(); // nenhum aviso pode cobrir o botão de parar
   $('overlay-pausa').hidden = true;
   mostrarSecao('treino');
 
@@ -106,9 +108,9 @@ function aoTick(restante, etapa, decorrido) {
     falar(f('cincoMin'));
   }
 
-  $('btn-encerrar').textContent = decorrido >= MINIMO_PARA_CONTAR
-    ? 'Encerrar (já conta ✓)'
-    : `Parar (conta em ${formatarTempo(MINIMO_PARA_CONTAR - decorrido)})`;
+  $('texto-encerrar').textContent = decorrido >= MINIMO_PARA_CONTAR
+    ? 'Segure para encerrar (já conta ✓)'
+    : `Segure para parar (conta em ${formatarTempo(MINIMO_PARA_CONTAR - decorrido)})`;
 }
 
 // Tocar em QUALQUER lugar pausa/continua.
@@ -124,7 +126,27 @@ $('tela-treino').addEventListener('click', (evento) => {
   }
 });
 
-$('btn-encerrar').addEventListener('click', () => finalizar(false));
+// ---------------- Segurar para parar ----------------
+// Um toque acidental não pode jogar fora o treino: é preciso SEGURAR
+// o botão por 1 segundo (um preenchimento mostra o progresso).
+const SEGURAR_MS = 1000;
+let timerSegurar = null;
+const btnEncerrar = $('btn-encerrar');
+
+function comecarSegurar(e) {
+  e.preventDefault();
+  btnEncerrar.classList.add('segurando');
+  timerSegurar = setTimeout(() => { cancelarSegurar(); finalizar(false); }, SEGURAR_MS);
+}
+function cancelarSegurar() {
+  clearTimeout(timerSegurar);
+  btnEncerrar.classList.remove('segurando');
+}
+btnEncerrar.addEventListener('pointerdown', comecarSegurar);
+['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btnEncerrar.addEventListener(ev, cancelarSegurar));
+btnEncerrar.addEventListener('contextmenu', (e) => e.preventDefault()); // long-press do Android
+// Teclado/leitor de tela (sem ponteiro): Enter/Espaço continuam funcionando.
+btnEncerrar.addEventListener('click', (e) => { if (e.detail === 0) finalizar(false); });
 
 function finalizar(completo) {
   if (!player) return;
@@ -175,7 +197,12 @@ function mostrarRecompensa() {
     ? `Meta da semana batida: ${feitos}/${meta} 🎉`
     : `${feitos}/${meta} na semana — ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}.`;
 
+  desenharSugestao();
   mostrarSecao('recompensa');
+}
+
+function desenharSugestao() {
+  preencher($('sugestao-recompensa'), cartaoSugestao(desenharSugestao));
 }
 
 $('btn-voltar').addEventListener('click', () => irPara('inicio'));

@@ -51,5 +51,13 @@ Backup dos dados (no console): `__treino.exportar()`
 | `js/metabolismo.js` | Gasto do treino (METs) e metas de calorias/proteína |
 | `js/alimentos.js` | Catálogo de alimentos por porção caseira (TACO/rótulos) |
 | `js/refeicoes.js` | Suas refeições prontas, estimativas rápidas e cálculos |
+| `js/progressao.js` | Sugestão de carga a partir do Pesado/Ok/Fácil |
+| `sw.js` + `manifest.json` | PWA: instala como app e funciona offline |
 | `js/store.js` | **Único** ponto de acesso aos dados (localStorage hoje) |
 | `audio/sargento/` | MP3s do sargento + `ROTEIRO.md` com as frases |
+
+## Publicando uma nova versão (importante com o PWA)
+
+1. Mude `VERSAO` no topo do `sw.js` (ex.: `v0.7.0` → `v0.7.1`).
+2. Se criou um arquivo novo em `js/`, adicione-o à lista `ESQUELETO` do `sw.js`.
+3. Commit + push. O código é buscado na rede primeiro, então o celular pega a versão nova na próxima abertura com internet.

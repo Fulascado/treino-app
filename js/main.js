@@ -10,6 +10,7 @@ import { renderHistorico } from './telas/historico.js';
 import { renderAjustes } from './telas/ajustes.js';
 import { renderRefeicoes } from './telas/refeicoes.js';
 import { exportarJSON } from './store.js';
+import { mostrarToast } from './ui.js';
 
 registrarTela('inicio', renderInicio);
 registrarTela('treinos', renderTreinos);
@@ -18,6 +19,14 @@ registrarTela('ajustes', renderAjustes);
 registrarTela('refeicoes', renderRefeicoes);
 
 navegar();
+
+// Falha ao salvar (armazenamento cheio etc.): avisa em vez de falhar calado.
+window.addEventListener('store:erro', (e) => mostrarToast(`⚠️ ${e.detail}`, { duracao: 8000 }));
+
+// PWA: registra o service worker (funciona offline e instala como app).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch((erro) => console.warn('Service worker:', erro));
+}
 
 // Atalho de desenvolvimento: no console, rode  __treino.exportar()
 window.__treino = { exportar: () => console.log(exportarJSON()) };

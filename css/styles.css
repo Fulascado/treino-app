@@ -292,9 +292,11 @@ a { color: inherit; }
   text-decoration: none;
   border-radius: .6rem;
 }
-.barra-nav a span { font-size: 1.35rem; line-height: 1; filter: grayscale(1) opacity(.7); }
-.barra-nav a.ativo { color: var(--texto); }
-.barra-nav a.ativo span { filter: none; }
+.icone {
+  width: 1.45rem; height: 1.45rem;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.barra-nav a.ativo { color: var(--acento); }
 
 /* No treino (modo foco) o menu some */
 body[data-modo="foco"] .barra-nav { display: none; }
@@ -458,3 +460,79 @@ body[data-modo="foco"] .barra-nav { display: none; }
 }
 .anel-wrap.completo .anel { filter: drop-shadow(0 0 6px var(--acento)); }
 .anel-wrap.completo .anel-texto strong { color: var(--acento); }
+
+/* ============================================================
+   v0.7
+   ============================================================ */
+
+.link, .link-botao { text-decoration: none; font-weight: 600; color: var(--acento); }
+.link-botao {
+  display: inline-block; align-self: flex-start;
+  padding: .55rem .9rem; border-radius: .7rem;
+  background: #8b7cff1f;
+}
+.erro { color: #f5b83d; }
+
+/* ---------- Resumo fino no Início ---------- */
+.hoje { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: .35rem; }
+.hoje-linha { display: flex; justify-content: space-between; align-items: baseline; text-decoration: none; font-size: .95rem; }
+.hoje-barra { height: 4px; background: #ffffff14; border-radius: 999px; overflow: hidden; }
+.hoje-preenchido { height: 100%; background: var(--acento); border-radius: 999px; transition: width .6s ease; }
+
+/* ---------- Medidor com faixa ---------- */
+.medidor-barra { position: relative; }
+.medidor-preenchido { position: relative; height: 100%; background: var(--acento); border-radius: 999px; transition: width .6s ease; }
+.medidor-zona { position: absolute; top: 0; bottom: 0; background: #3ddc9733; border-left: 2px solid #3ddc9799; border-right: 2px solid #3ddc9799; }
+.medidor-status { font-size: .85rem; color: var(--suave); }
+.medidor.na-faixa .medidor-preenchido, .medidor.batido .medidor-preenchido { background: #3ddc97; }
+.medidor.na-faixa .medidor-status, .medidor.batido .medidor-status { color: #3ddc97; }
+.medidor.acima .medidor-preenchido { background: #c9a45c; }
+
+/* ---------- Refeições ---------- */
+.ref-ajustar { font-size: .78rem; color: var(--acento); opacity: .8; }
+.refeicao[open] .ref-ajustar { visibility: hidden; }
+.chip-ajuste { font-weight: 700; min-width: 4rem; }
+.btn-adicionar { transition: background-color .2s, color .2s; }
+.btn-adicionar.pronto { background: var(--acento); color: #0b0b0b; border-color: var(--acento); font-weight: 700; }
+.btn-registrar:disabled { opacity: .4; }
+.linha-2 { grid-template-columns: 1fr 1fr; }
+.linha-2 label { display: flex; flex-direction: column; gap: .3rem; }
+
+.linha-registro { display: block; }
+.linha-registro summary { display: flex; align-items: center; gap: .8rem; list-style: none; cursor: pointer; }
+.linha-registro summary::-webkit-details-marker { display: none; }
+.reg-info { display: flex; flex-direction: column; gap: .15rem; flex: 1; min-width: 0; }
+.reg-info .card-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  transform: translate(-50%, 1rem); opacity: 0;
+  display: flex; align-items: center; gap: 1rem;
+  width: max-content; max-width: calc(100vw - 2rem);
+  padding: .8rem 1rem .8rem 1.1rem;
+  background: #2a2d36; color: var(--texto);
+  border: 1px solid #ffffff1f; border-radius: .9rem;
+  box-shadow: 0 8px 24px #0008;
+  z-index: 50;
+  transition: transform .25s ease, opacity .25s ease;
+}
+.toast.visivel { transform: translate(-50%, 0); opacity: 1; }
+/* No modo foco o rodapé tem o botão de parar: o aviso vai para o topo. */
+body[data-modo="foco"] .toast { bottom: auto; top: calc(1rem + env(safe-area-inset-top)); }
+.toast-acao { background: none; border: none; color: var(--acento); font-weight: 700; padding: .2rem .3rem; }
+
+/* ---------- Segurar para parar ---------- */
+.btn-segurar { position: relative; overflow: hidden; -webkit-touch-callout: none; touch-action: none; }
+.btn-segurar span { position: relative; }
+.segurar-fundo {
+  position: absolute !important; inset: 0;
+  background: var(--acento); opacity: .35;
+  transform: scaleX(0); transform-origin: left;
+}
+.btn-segurar.segurando .segurar-fundo { transform: scaleX(1); transition: transform 1s linear; }
+
+/* ---------- Sugestão de carga / confirmação ---------- */
+.sugestao, .confirmar { display: flex; flex-direction: column; gap: .6rem; text-align: left; border-color: var(--acento); }
+.sugestao-wrap { width: 100%; max-width: 420px; }
+.sugestao.descer { border-color: #f5b83d; }

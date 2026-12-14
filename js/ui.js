@@ -42,21 +42,73 @@ export const NIVEIS = { minimo: '🔋 Mínimo', normal: '⚡ Normal', completo: 
 export const SENSACOES = { pesado: '😮‍💨', ok: '🙂', facil: '😎' };
 
 /**
- * Barra de progresso com rótulo: "Calorias  1.240 / 1.870 kcal".
- * Sem meta, mostra só o valor.
+ * Barra simples: "Proteína  98 / 170 g" + texto de status opcional.
  */
-export function medidor(rotulo, valor, meta, unidade) {
+export function medidor(rotulo, valor, meta, unidade, status = '') {
   const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
   const pct = meta ? Math.min((valor / meta) * 100, 100) : 0;
-  const passou = meta && valor > meta * 1.05;
   // Largura via .style (CSSOM): a CSP do app bloqueia o atributo style="".
-  const preenchido = el('div');
+  const preenchido = el('div', { class: 'medidor-preenchido' });
   preenchido.style.width = `${pct}%`;
-  return el('div', { class: `medidor${passou ? ' passou' : ''}` },
+  return el('div', { class: `medidor${meta && valor >= meta ? ' batido' : ''}` },
     el('div', { class: 'medidor-topo' },
       el('span', {}, rotulo),
-      el('strong', {}, fmt(valor), meta ? el('small', {}, ` / ${fmt(meta)} ${unidade}`) : el('small', {}, ` ${unidade}`)),
+      el('strong', {}, fmt(valor), el('small', {}, meta ? ` / ${fmt(meta)} ${unidade}` : ` ${unidade}`)),
     ),
     meta ? el('div', { class: 'medidor-barra' }, preenchido) : null,
+    status ? el('span', { class: 'medidor-status' }, status) : null,
   );
+}
+
+/**
+ * Calorias como FAIXA, não número exato: a meta tem uma zona
+ * de ±faixa. Dentro dela = ✓. Passou = aviso neutro, sem vermelho.
+ */
+export function medidorFaixa(rotulo, valor, meta, faixa = 150) {
+  const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
+  const arred = (n) => Math.round(n / 10) * 10;
+  const escala = Math.max(meta + faixa * 2, valor);
+
+  let estado, status;
+  if (valor < meta - faixa) { estado = 'abaixo'; status = `restam ~${fmt(arred(meta - valor))} kcal`; }
+  else if (valor <= meta + faixa) { estado = 'na-faixa'; status = '✓ dentro da faixa da meta'; }
+  else { estado = 'acima'; status = `~${fmt(arred(valor - meta))} acima — tudo bem, a média da semana é o que conta`; }
+
+  const zona = el('div', { class: 'medidor-zona' });
+  zona.style.left = `${((meta - faixa) / escala) * 100}%`;
+  zona.style.width = `${((faixa * 2) / escala) * 100}%`;
+  const preenchido = el('div', { class: 'medidor-preenchido' });
+  preenchido.style.width = `${Math.min(valor / escala, 1) * 100}%`;
+
+  return el('div', { class: `medidor faixa ${estado}` },
+    el('div', { class: 'medidor-topo' },
+      el('span', {}, rotulo),
+      el('strong', {}, fmt(valor), el('small', {}, ` / ${fmt(meta)} kcal`)),
+    ),
+    el('div', { class: 'medidor-barra' }, zona, preenchido),
+    el('span', { class: 'medidor-status' }, status),
+  );
+}
+
+// ---------------- Toast (aviso rápido na base da tela) ----------------
+
+let toast = null;
+let timerToast = null;
+
+/** mostrarToast('Almoço registrado', { acao: { rotulo: 'Desfazer', fn } }) */
+export function mostrarToast(texto, { acao = null, duracao = 5000 } = {}) {
+  fecharToast();
+  toast = el('div', { class: 'toast', role: 'status' },
+    el('span', {}, texto),
+    acao ? el('button', { class: 'toast-acao', onclick: () => { acao.fn(); fecharToast(); } }, acao.rotulo) : null,
+  );
+  document.body.append(toast);
+  requestAnimationFrame(() => toast?.classList.add('visivel'));
+  timerToast = setTimeout(fecharToast, duracao);
+}
+
+export function fecharToast() {
+  clearTimeout(timerToast);
+  toast?.remove();
+  toast = null;
 }

@@ -4,6 +4,12 @@
 // Hoje: localStorage (texto JSON no próprio navegador).
 // Amanhã: IndexedDB ou nuvem (Supabase). Quando trocar, só este
 // arquivo muda — o resto do app chama as mesmas funções.
+//
+// v0.7 (revisão do Neon):
+//  - cache em memória: 1 JSON.parse por sessão, não 1 por chamada
+//  - merge PROFUNDO da config: campos novos em perfil/anilhas não somem
+//  - gravar() à prova de falha (armazenamento cheio, aba anônima)
+//  - importar backup com validação antes de substituir qualquer coisa
 // ============================================================
 
 import { ANILHAS_PADRAO } from './anilhas.js';
@@ -14,12 +20,13 @@ const CONFIG_PADRAO = {
   metaSemanal: 3,
   modoVoz: 'sargento',
   cargaHalterKg: 6,          // kg de ANILHAS por halter (sem a barrinha)
-  pesoBarrinhaKg: null,      // desconhecido até você informar em Ajustes
+  pesoBarrinhaKg: null,
   anilhas: { ...ANILHAS_PADRAO },
   perfil: {
     pesoKg: null, alturaCm: null, idade: null, sexo: null,
     rotina: 'sentado', objetivo: 'recomposicao',
   },
+  sugestaoDispensadaEm: null, // id do treino em que você disse "manter carga"
 };
 
 const ESTADO_INICIAL = {
@@ -27,30 +34,60 @@ const ESTADO_INICIAL = {
   config: CONFIG_PADRAO,
   registrosTreino: [],
   registrosRefeicao: [],
-  // Fase futura (financeiro): precos dos alimentos
 };
 
+let cache = null; // o estado já lido fica aqui até a próxima gravação
+
+/** Completa um estado salvo com os padrões, inclusive nos objetos internos. */
+function normalizar(salvo = {}) {
+  const config = salvo.config ?? {};
+  return {
+    ...structuredClone(ESTADO_INICIAL),
+    ...salvo,
+    config: {
+      ...structuredClone(CONFIG_PADRAO),
+      ...config,
+      perfil: { ...CONFIG_PADRAO.perfil, ...config.perfil },
+      anilhas: { ...ANILHAS_PADRAO, ...config.anilhas },
+    },
+    registrosTreino: Array.isArray(salvo.registrosTreino) ? salvo.registrosTreino : [],
+    registrosRefeicao: Array.isArray(salvo.registrosRefeicao) ? salvo.registrosRefeicao : [],
+  };
+}
+
 function ler() {
+  if (cache) return cache;
   try {
     const bruto = localStorage.getItem(CHAVE);
-    if (!bruto) return structuredClone(ESTADO_INICIAL);
-    const salvo = JSON.parse(bruto);
-    // Mescla com o padrão: campos novos ganham valor inicial
-    // sem apagar o que você já tinha salvo.
-    return {
-      ...structuredClone(ESTADO_INICIAL),
-      ...salvo,
-      config: { ...structuredClone(CONFIG_PADRAO), ...salvo.config },
-    };
+    cache = normalizar(bruto ? JSON.parse(bruto) : {});
   } catch (erro) {
     console.error('Dados corrompidos, usando estado inicial.', erro);
-    return structuredClone(ESTADO_INICIAL);
+    cache = normalizar({});
+  }
+  return cache;
+}
+
+/** Grava. Se falhar, avisa a tela e descarta o cache (volta ao que está salvo). */
+function gravar(estado) {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(estado));
+    cache = estado;
+    return true;
+  } catch (erro) {
+    cache = null;
+    console.error('Falha ao gravar:', erro);
+    // A tela escuta este evento e mostra um aviso (ver main.js).
+    window.dispatchEvent(new CustomEvent('store:erro', {
+      detail: erro.name === 'QuotaExceededError'
+        ? 'Armazenamento cheio: baixe um backup em Ajustes.'
+        : 'Não consegui salvar. Seus dados anteriores estão intactos.',
+    }));
+    return false;
   }
 }
 
-function gravar(estado) {
-  localStorage.setItem(CHAVE, JSON.stringify(estado));
-}
+// Outra aba gravou? Esquece o cache para ler a versão nova.
+window.addEventListener('storage', (e) => { if (e.key === CHAVE) cache = null; });
 
 function novoId() {
   return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -59,29 +96,28 @@ function novoId() {
 /** Segunda-feira 00:00 da semana da data informada. */
 function inicioDaSemana(data = new Date()) {
   const d = new Date(data);
-  const diasDesdeSegunda = (d.getDay() + 6) % 7;
   d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - diasDesdeSegunda);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return d;
+}
+
+/** "2026-12-13" no fuso do celular (não em UTC!). */
+export function chaveDia(data = new Date()) {
+  const d = new Date(data);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 // ---------------- Treinos ----------------
 
 export function salvarRegistroTreino({ modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal }) {
   const estado = ler();
-  const registro = {
-    id: novoId(),
-    data: new Date().toISOString(),
-    modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal,
-  };
+  const registro = { id: novoId(), data: new Date().toISOString(), modeloId, nivel, duracaoSeg, completo, sensacao, cargaHalterKg, kcal };
   estado.registrosTreino.push(registro);
   gravar(estado);
   return registro;
 }
 
-export function todosOsTreinos() {
-  return ler().registrosTreino;
-}
+export const todosOsTreinos = () => ler().registrosTreino;
 
 export function treinosDeHoje() {
   const hoje = new Date().toDateString();
@@ -95,12 +131,6 @@ export function treinosDaSemana(referencia = new Date()) {
 
 // ---------------- Refeições ----------------
 
-/** "2026-12-13" no fuso do celular (não em UTC!). */
-export function chaveDia(data = new Date()) {
-  const d = new Date(data);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 export function salvarRegistroRefeicao(registro, dia = chaveDia()) {
   const estado = ler();
   const novo = { id: novoId(), data: new Date().toISOString(), dia, ...registro };
@@ -109,13 +139,25 @@ export function salvarRegistroRefeicao(registro, dia = chaveDia()) {
   return novo;
 }
 
+/** Edita um registro mantendo id, data e dia originais. */
+export function atualizarRegistroRefeicao(id, parcial) {
+  const estado = ler();
+  const i = estado.registrosRefeicao.findIndex((r) => r.id === id);
+  if (i < 0) return null;
+  const { id: _, data, dia } = estado.registrosRefeicao[i];
+  estado.registrosRefeicao[i] = { ...estado.registrosRefeicao[i], ...parcial, id, data, dia };
+  gravar(estado);
+  return estado.registrosRefeicao[i];
+}
+
 export function refeicoesDoDia(dia = chaveDia()) {
   return ler().registrosRefeicao.filter((r) => r.dia === dia);
 }
 
-export function removerRegistroRefeicao(id) {
+export function removerRegistrosRefeicao(...ids) {
   const estado = ler();
-  estado.registrosRefeicao = estado.registrosRefeicao.filter((r) => r.id !== id);
+  const remover = new Set(ids);
+  estado.registrosRefeicao = estado.registrosRefeicao.filter((r) => !remover.has(r.id));
   gravar(estado);
 }
 
@@ -136,21 +178,8 @@ export function totaisPorDia(ultimosDias = 7) {
 
 // ---------------- Configuração ----------------
 
-export function lerConfig() {
-  return ler().config;
-}
-
-/** Atualiza campos do perfil, ex.: salvarPerfil({ pesoKg: 82 }) */
-export function salvarPerfil(parcial) {
-  const estado = ler();
-  estado.config.perfil = { ...estado.config.perfil, ...parcial };
-  gravar(estado);
-  return estado.config.perfil;
-}
-
-export function metaSemanal() {
-  return ler().config.metaSemanal;
-}
+export const lerConfig = () => ler().config;
+export const metaSemanal = () => ler().config.metaSemanal;
 
 /** Atualiza só os campos informados, ex.: salvarConfig({ modoVoz: 'calmo' }) */
 export function salvarConfig(parcial) {
@@ -160,8 +189,33 @@ export function salvarConfig(parcial) {
   return estado.config;
 }
 
+export function salvarPerfil(parcial) {
+  const estado = ler();
+  estado.config.perfil = { ...estado.config.perfil, ...parcial };
+  gravar(estado);
+  return estado.config.perfil;
+}
+
 // ---------------- Backup ----------------
 
-export function exportarJSON() {
-  return JSON.stringify(ler(), null, 2);
+export const exportarJSON = () => JSON.stringify(ler(), null, 2);
+
+/**
+ * Lê e VALIDA um backup sem gravar nada. Devolve um resumo para a
+ * tela confirmar. Lança erro com mensagem amigável se for inválido.
+ */
+export function analisarBackup(texto) {
+  let dados;
+  try { dados = JSON.parse(texto); } catch { throw new Error('O arquivo não é um JSON válido.'); }
+  if (!dados || typeof dados !== 'object' || !Array.isArray(dados.registrosTreino)) {
+    throw new Error('Este arquivo não parece ser um backup do Treino em Casa.');
+  }
+  return {
+    dados,
+    treinos: dados.registrosTreino.length,
+    refeicoes: Array.isArray(dados.registrosRefeicao) ? dados.registrosRefeicao.length : 0,
+  };
 }
+
+/** Substitui tudo pelo backup (já validado por analisarBackup). */
+export const importarBackup = (dados) => gravar(normalizar(dados));
