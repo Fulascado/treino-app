@@ -3,7 +3,8 @@
 // ============================================================
 
 import { todosOsTreinos, treinosDaSemana, todosOsPesos, salvarPeso, lerConfig, salvarConfig, chaveDia, mediaAgua } from '../store.js';
-import { calibracaoAtual } from '../resumo.js';
+import { calibracaoAtual, retrospectivaDoMes } from '../resumo.js';
+import { noitesTrocadas, proximoTitulo, melhorTitulo, SECRETAS } from '../gamificacao.js';
 import { semanasSeguidas, progressoDeCarga } from '../conquistas.js';
 import { formatarKcal } from '../metabolismo.js';
 import { $, el, preencher, mostrarToast, NIVEIS, SENSACOES } from '../ui.js';
@@ -29,7 +30,9 @@ export function renderHistorico() {
       estatistica(kcal.toLocaleString('pt-BR'), 'kcal gastas'),
     ),
     notaEvolucao(todos),
+    notaConquistas(todos),
     notaAgua(),
+    cartaoRetro(),
     el('h3', {}, 'Treinos'),
     ...[...todos].reverse().map((r) =>
       el('div', { class: 'card linha-historico' },
@@ -154,4 +157,29 @@ function notaAgua() {
   if (!m) return null;
   const litros = (m.ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   return el('p', { class: 'card-meta nota-agua' }, `💧 Água: média de ${litros} L/dia (${m.dias} dia(s) anotado(s) nos últimos 7)`);
+}
+
+/** Diário do hábito, títulos e falas secretas — uma linha cada. */
+function notaConquistas(todos) {
+  const config = lerConfig();
+  const linhas = [];
+  const habito = config.habito?.trim();
+  if (habito) linhas.push(`🌙 ${noitesTrocadas(todos)} noite(s) trocando o ${habito} pelo treino`);
+  const ganho = melhorTitulo(config.titulos);
+  const prox = proximoTitulo(todos, config.titulos);
+  if (ganho) linhas.push(`🎖 Título: ${ganho.nome} (desde ${new Date(`${config.titulos[ganho.id]}T12:00`).toLocaleDateString('pt-BR')})`);
+  if (prox) linhas.push(`🎖 Rumo a ${prox.titulo.nome}: ${Math.min(prox.seq, prox.titulo.seguidos)}/${prox.titulo.seguidos} treinos completos seguidos`);
+  const ouvidas = config.secreta?.ouvidas?.length ?? 0;
+  linhas.push(`🔓 Falas secretas: ${ouvidas}/${SECRETAS.length}`);
+  return el('ul', { class: 'card conquistas-historico' }, linhas.map((l) => el('li', {}, l)));
+}
+
+/** Retrospectiva do mês passado (sempre à mão aqui; no Início só nos dias 1–5). */
+function cartaoRetro() {
+  const r = retrospectivaDoMes(new Date());
+  if (!r) return null;
+  return el('details', { class: 'card retro' },
+    el('summary', { class: 'link-botao' }, `📆 ${r.titulo}`),
+    el('ul', { class: 'coach-linhas' }, r.linhas.map((l) => el('li', {}, l))),
+  );
 }

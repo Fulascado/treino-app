@@ -21,6 +21,7 @@ import { fala } from '../js/falas.js';
 import { criarControleMusica } from '../js/musica.js';
 import { lerLink } from '../js/spotify.js';
 import { sugestaoMaisLeve } from '../js/coach.js';
+import { sortearSecreta, SECRETAS, missaoDaSemana, MISSOES, titulosNovos, sequenciaCompletos, noitesTrocadas, retrospectiva } from '../js/gamificacao.js';
 import { mensagemDoCoach, treinoPorRecuperacao, gruposRecentes, treinoPelaEnergia, semanaDoResumo, resumoSemanal } from '../js/coach.js';
 
 const erros = [];
@@ -217,6 +218,49 @@ for (const p of perfis) {
     const s2 = sugestaoMaisLeve(regs, perfil, agora);
     if ((s2?.tipo ?? null) !== esperado) erro(`coach leve caso ${i}: deu ${s2?.tipo ?? null}, esperado ${esperado}`);
   });
+}
+
+// ---------- 5c3. Gamificação ----------
+{
+  // Fala secreta: nunca antes da hora com azar; garantida no 8º completo; não repete.
+  let est = {}; let liberadas = 0;
+  for (let i = 0; i < 7; i++) { const r = sortearSecreta(est, () => 0.99); est = r.estado; if (r.indice !== null) liberadas++; }
+  if (liberadas) erro('secreta: saiu com rng desfavorável');
+  const r8 = sortearSecreta(est, () => 0.99);
+  if (r8.indice === null) erro('secreta: não veio a garantida no 8º treino');
+  let todas = { ouvidas: [], desde: 0 };
+  for (let i = 0; i < 40; i++) todas = sortearSecreta(todas, () => 0.1).estado;
+  if (new Set(todas.ouvidas).size !== SECRETAS.length || todas.ouvidas.length !== SECRETAS.length) erro('secreta: repetiu ou faltou fala');
+  if (sortearSecreta(todas, () => 0).indice !== null) erro('secreta: inventou fala depois de todas ouvidas');
+
+  // Missão: fixa na semana; água/refeições só para quem usa.
+  const seg = new Date('2026-12-14T00:00');
+  if (missaoDaSemana(seg).id !== missaoDaSemana(new Date('2026-12-14T00:00')).id) erro('missão: mudou na mesma semana');
+  for (let k = 0; k < 20; k++) {
+    const m = missaoDaSemana(new Date(seg.getTime() + k * 7 * 864e5), {});
+    if (m.requer) erro(`missão: sorteou "${m.id}" para quem não usa`);
+  }
+  const ids = new Set(Array.from({ length: 16 }, (_, k) => missaoDaSemana(new Date(seg.getTime() + k * 7 * 864e5), { agua: true, refeicoes: true }).id));
+  if (ids.size < 6) erro(`missão: pouca variedade (${ids.size})`);
+  const seguidos = MISSOES.find((m) => m.id === 'seguidos');
+  if (!seguidos.cumprida({ treinos: [{ data: '2026-12-15T21:00' }, { data: '2026-12-16T20:00' }] })) erro('missão: 2 dias seguidos não reconhecido');
+  if (seguidos.cumprida({ treinos: [{ data: '2026-12-15T21:00' }, { data: '2026-12-17T20:00' }] })) erro('missão: dias alternados contaram como seguidos');
+
+  // Títulos: encerrar antes zera a sequência; título fica para sempre.
+  const comp = (n, ok = true) => Array.from({ length: n }, () => ({ completo: ok, data: '2026-12-01T20:00' }));
+  if (sequenciaCompletos([...comp(12), ...comp(1, false), ...comp(3)]) !== 3) erro('títulos: sequência errada');
+  if (titulosNovos(comp(10))[0]?.id !== 'constante') erro('títulos: Constante não liberou no 10º');
+  if (titulosNovos(comp(10), { constante: 'x' }).length) erro('títulos: liberou de novo');
+  if (noitesTrocadas([{ data: '2026-12-01T20:00' }, { data: '2026-12-01T21:00' }, { data: '2026-12-02T20:00' }]) !== 2) erro('diário: contou o mesmo dia duas vezes');
+
+  // Retrospectiva: mês anterior, só se teve treino.
+  const rt = retrospectiva(new Date('2026-12-02T10:00'), {
+    treinos: [{ data: '2026-11-10T20:00', duracaoSeg: 840, completo: true, cargaHalterKg: 6 }, { data: '2026-11-20T20:00', duracaoSeg: 3600, completo: false, cargaHalterKg: 8 }, { data: '2026-12-01T20:00', duracaoSeg: 900 }],
+    aguas: [{ dia: '2026-11-10', ml: 2000 }, { dia: '2026-11-11', ml: 1000 }], diasRefeicao: ['2026-11-10'], meta: 3, habito: 'narguilé', usa: {},
+  });
+  const txt = rt?.linhas.join(' | ') ?? '';
+  if (rt?.titulo !== 'Retrospectiva de novembro' || !txt.includes('2 treino(s) · 1 h 14 min') || !txt.includes('1 de 2 completos') || !txt.includes('6 → 8 kg') || !txt.includes('1,5 L/dia')) erro(`retrospectiva: ${txt}`);
+  if (retrospectiva(new Date('2026-12-02'), { treinos: [], meta: 3 }) !== null) erro('retrospectiva: apareceu sem treino');
 }
 
 // ---------- 5d. Música (Spotify simulado) ----------

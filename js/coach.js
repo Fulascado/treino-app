@@ -187,6 +187,11 @@ export function mensagemDoCoach(ctx) {
     return { id: 'resumo', emoji: '📊', titulo: ctx.resumo.titulo, linhas: ctx.resumo.linhas, exercicios: ctx.resumo.exercicios ?? [], dispensavel: ctx.resumo.chave };
   }
 
+  // 2a. Retrospectiva do mês anterior (dias 1–5, dispensável).
+  if (ctx.retro && ctx.retroDispensado !== ctx.retro.chave) {
+    return { id: 'retro', emoji: '📆', titulo: ctx.retro.titulo, linhas: ctx.retro.linhas, dispensavel: ctx.retro.chave, campoDispensa: 'retroDispensado' };
+  }
+
   // 2b. O último pesou: sugere um degrau mais leve (sem culpa, uma vez por treino).
   const leve = ctx.maisLeve;
   if (leve && ctx.leveDispensado !== leve.chave) {

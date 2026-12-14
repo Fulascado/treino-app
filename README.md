@@ -56,6 +56,7 @@ Backup dos dados (no console): `__treino.exportar()`
 | `img/mapa-base.webp` | Ilustração do corpo (frente e costas), recortada, base do mapa muscular |
 | `js/spotify.js` | Login no Spotify (PKCE, sem segredo) e comandos (play, pausa, volume, playlists) |
 | `js/musica.js` | A trilha do treino: o que a música faz em cada fase (testado no validar) |
+| `js/gamificacao.js` | Fala secreta, missão da semana, diário do hábito, títulos e retrospectiva (puro, testado no validar) |
 | `js/tema.js` | Cores do app (Ajustes › Cor do app) |
 | `js/conquistas.js` | Sequência de semanas, progresso de carga e marcos silenciosos (puro, testado no validar) |
 | `js/mapa.js` | Mapa muscular em SVG (exercício e semana) |

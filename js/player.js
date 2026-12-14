@@ -9,10 +9,12 @@ import { criarPlayer } from './timer.js';
 import { iniciarAudio, falar, bipe, definirPerfilVoz, definirBipes, precarregarAudios } from './voice.js';
 import { manterTelaLigada, liberarTela } from './wakelock.js';
 import { PERFIS_VOZ, fala, arquivosDoTreino } from './falas.js';
-import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig, todosOsTreinos } from './store.js';
+import { salvarRegistroTreino, treinosDaSemana, metaSemanal, lerConfig, todosOsTreinos, salvarConfig, chaveDia } from './store.js';
+import { noitesTrocadas, titulosNovos, sortearSecreta, SECRETAS } from './gamificacao.js';
+import { missaoAtual } from './resumo.js';
 import { semanasSeguidas, marcoAtingido } from './conquistas.js';
 import { mostrarSecao, irPara } from './router.js';
-import { $, preencher, formatarTempo, fecharToast, mostrarToast } from './ui.js';
+import { $, el, preencher, formatarTempo, fecharToast, mostrarToast } from './ui.js';
 import { criarControleMusica } from './musica.js';
 import { cartaoSugestao } from './telas/sugestao.js';
 
@@ -277,8 +279,47 @@ function mostrarRecompensa() {
     ? `Meta da semana batida: ${feitos}/${meta} 🎉`
     : `${feitos}/${meta} na semana — ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}.`;
 
+  desenharConquistas(todos);
   desenharSugestao();
   mostrarSecao('recompensa');
+}
+
+/**
+ * As surpresas do fim do treino: noite nº N, missão cumprida, título novo
+ * e (às vezes) uma fala secreta. Cada uma só aparece quando acontece.
+ */
+function desenharConquistas(todos) {
+  const config = lerConfig();
+  const linhas = [];
+
+  const habito = config.habito?.trim();
+  if (habito) linhas.push(`🌙 Noite nº ${noitesTrocadas(todos)} trocando o ${habito} pelo treino`);
+
+  const agora = missaoAtual();
+  if (agora.cumprida && !missaoAtual(new Date(), { semUltimo: true }).cumprida) {
+    linhas.push(`🎯 Missão da semana cumprida: ${agora.missao.texto.toLowerCase()}`);
+  }
+
+  const novos = titulosNovos(todos, config.titulos);
+  if (novos.length) {
+    const hoje = chaveDia(); // data local (AAAA-MM-DD)
+    salvarConfig({ titulos: { ...config.titulos, ...Object.fromEntries(novos.map((t) => [t.id, hoje])) } });
+    const t = novos.at(-1);
+    linhas.push(`🎖 Título desbloqueado: ${t.nome} (${t.seguidos} treinos completos seguidos)`);
+  }
+
+  if (sessao?.completo) {
+    const { estado, indice } = sortearSecreta(config.secreta);
+    salvarConfig({ secreta: estado });
+    if (indice !== null) {
+      const texto = SECRETAS[indice];
+      linhas.push(`🔓 Fala secreta ${estado.ouvidas.length}/${SECRETAS.length}: “${texto}”`);
+      setTimeout(() => falar({ texto, arquivo: `secreta-${indice + 1}` }, { interromper: true }), 700);
+    }
+  }
+
+  $('conquistas-recompensa').hidden = !linhas.length;
+  preencher($('conquistas-recompensa'), ...linhas.map((l) => el('li', {}, l)));
 }
 
 function desenharSugestao() {

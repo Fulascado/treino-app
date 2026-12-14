@@ -25,6 +25,14 @@ export function renderAjustes() {
     secaoTreino(config.treino),
     secaoLembrete(config.treino),
 
+    secao('🌙 O que o treino substitui', 'Aparece no fim de cada treino ("Noite nº 12 trocando o narguilé pelo treino"). Deixe vazio para não mostrar.',
+      el('input', {
+        class: 'campo', type: 'text', maxlength: '30', placeholder: 'ex.: narguilé, cigarro, celular no sofá',
+        value: config.habito ?? '',
+        onchange: (e) => { salvarConfig({ habito: e.target.value.trim() }); mostrarToast(e.target.value.trim() ? 'Salvo ✓' : 'Diário escondido'); },
+      }),
+    ),
+
     secao('🎨 Cor do app', 'Muda botões, abas e destaques. As cores do treino (amarelo, vermelho, azul) continuam as mesmas: são sinal de longe.',
       el('div', { class: 'paleta' }, TEMAS.map((t) => {
         const bolinha = el('span', { class: 'cor-bolinha' });

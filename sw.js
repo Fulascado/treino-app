@@ -10,7 +10,7 @@
 // A cada versão publicada, mude VERSAO: o cache antigo é apagado.
 // ============================================================
 
-const VERSAO = 'v0.14.0';
+const VERSAO = 'v0.15.0';
 const CACHE = `treino-${VERSAO}`;
 
 // O "esqueleto" do app: baixado na instalação para abrir offline.
@@ -20,7 +20,7 @@ const ESQUELETO = [
   './js/timer.js', './js/voice.js', './js/falas.js', './js/wakelock.js',
   './js/workouts.js', './js/exercicios.js', './js/anilhas.js', './js/metabolismo.js',
   './js/alimentos.js', './js/refeicoes.js', './js/progressao.js',
-  './js/calibracao.js', './js/resumo.js', './js/catalogo.js', './js/dados/taco.js', './js/coach.js', './js/mapa.js', './js/conquistas.js', './js/spotify.js', './js/musica.js', './js/tema.js',
+  './js/calibracao.js', './js/resumo.js', './js/catalogo.js', './js/dados/taco.js', './js/coach.js', './js/mapa.js', './js/conquistas.js', './js/spotify.js', './js/musica.js', './js/tema.js', './js/gamificacao.js',
   './js/telas/inicio.js', './js/telas/treinos.js', './js/telas/refeicoes.js',
   './js/telas/historico.js', './js/telas/ajustes.js', './js/telas/sugestao.js',
   './img/mapa-base.webp', './js/dados/mapa-formas.js',

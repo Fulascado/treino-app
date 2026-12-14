@@ -9,10 +9,12 @@ import { estimarGasto, JANELA_DIAS } from './calibracao.js';
 import { lerConfig, treinosDeHoje, todosOsPesos, totaisPorDia, treinoPorDia, chaveDia,
          todosOsTreinos, treinosDaSemana, metaSemanal, refeicoesDoDia } from './store.js';
 import { mensagemDoCoach, gruposRecentes, treinoPorRecuperacao, treinoPelaEnergia, GRUPOS,
-         semanaDoResumo, resumoSemanal, chaveSemana, sugestaoMaisLeve } from './coach.js';
+         semanaDoResumo, resumoSemanal, chaveSemana, sugestaoMaisLeve, inicioDaSemana } from './coach.js';
 import { treinosAtuais, obterTreino } from './workouts.js';
 import { sugestaoDeCarga } from './progressao.js';
 import { progressoDeCarga } from './conquistas.js';
+import { missaoDaSemana, retrospectiva } from './gamificacao.js';
+import { todasAsAguas, diasComRefeicao } from './store.js';
 
 /** Metas de hoje, já considerando o treino feito e a calibração aceita. */
 export function metasDeHoje() {
@@ -126,7 +128,44 @@ export function mensagemDeAgora(agora = new Date()) {
     tomPerfil: config.modoVoz,
     backup: estadoBackup(config, agora),
     maisLeve: sugestaoMaisLeve(todosOsTreinos(), pt, agora),
+    retro: agora.getDate() <= 5 ? retrospectivaDoMes(agora, config) : null,
+    retroDispensado: config.retroDispensado,
     leveDispensado: config.leveDispensado,
+  });
+}
+
+// ---------------- Gamificação (lado que lê o store) ----------------
+
+/** O que você usa do app (missões de água/refeições só para quem usa). */
+const usoDoApp = () => ({ agua: todasAsAguas().length > 0, refeicoes: diasComRefeicao().length > 0 });
+
+/** Missão desta semana e se já foi cumprida. `semUltimo`: ignora o último treino. */
+export function missaoAtual(agora = new Date(), { semUltimo = false } = {}) {
+  const segunda = inicioDaSemana(agora);
+  const missao = missaoDaSemana(segunda, usoDoApp());
+  let treinos = treinosDaSemana(agora);
+  if (semUltimo) {
+    const ult = todosOsTreinos().at(-1);
+    treinos = treinos.filter((t) => t !== ult && t.id !== ult?.id);
+  }
+  const daSemana = (dia) => new Date(`${dia}T12:00`) >= segunda;
+  const cumprida = missao.cumprida({
+    treinos,
+    meta: metaSemanal(),
+    diasAgua: todasAsAguas().filter((a) => daSemana(a.dia)).length,
+    diasRefeicao: diasComRefeicao().filter(daSemana).length,
+  });
+  return { missao, cumprida };
+}
+
+export function retrospectivaDoMes(agora = new Date(), config = lerConfig()) {
+  return retrospectiva(agora, {
+    treinos: todosOsTreinos(),
+    aguas: todasAsAguas(),
+    diasRefeicao: diasComRefeicao(),
+    meta: metaSemanal(),
+    habito: config.habito?.trim() || null,
+    usa: usoDoApp(),
   });
 }
 

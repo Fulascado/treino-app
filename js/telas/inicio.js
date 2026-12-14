@@ -4,7 +4,8 @@
 // ============================================================
 
 import { obterTreino, minutosDoTreino } from '../workouts.js';
-import { mensagemDeAgora, treinoDoBotao, energiaDeHoje } from '../resumo.js';
+import { mensagemDeAgora, treinoDoBotao, energiaDeHoje, missaoAtual } from '../resumo.js';
+import { melhorTitulo } from '../gamificacao.js';
 import { intensidadeDeUso, mapaMuscular } from '../mapa.js';
 import { semanasSeguidas } from '../conquistas.js';
 import { cartaoSugestao } from './sugestao.js';
@@ -27,6 +28,9 @@ export function renderInicio() {
 
   renderSemana();
   const seguidas = semanasSeguidas(todosOsTreinos(), meta);
+  const { missao, cumprida } = missaoAtual();
+  $('missao').textContent = cumprida ? `🎯 Missão da semana cumprida ✓ — ${missao.texto}` : `🎯 Missão da semana (opcional): ${missao.texto}`;
+  $('missao').classList.toggle('cumprida', cumprida);
   $('sequencia').textContent = seguidas >= 1 ? `🔥 ${seguidas} semana${seguidas > 1 ? 's' : ''} seguida${seguidas > 1 ? 's' : ''} na meta` : '';
 
   $('saudacao').textContent = saudacao();
@@ -86,7 +90,9 @@ function renderHoje() {
 
 function saudacao() {
   const hora = new Date().getHours();
-  return hora < 12 ? 'Bom dia.' : hora < 18 ? 'Boa tarde.' : 'Boa noite.';
+  const titulo = melhorTitulo(lerConfig().titulos);
+  const oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  return titulo ? `${oi}, ${titulo.nome} 🎖` : `${oi}.`;
 }
 
 // ---------------- Energia -> botão principal ----------------

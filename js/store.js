@@ -33,6 +33,10 @@ const CONFIG_PADRAO = {
   vibrar: true,               // vibração no 3-2-1 e no início da série
   ultimoBackup: null,         // data ISO do último "Baixar backup"
   tema: 'roxo',               // cor do app (js/tema.js)
+  habito: 'narguilé',         // o hábito que o treino substitui (vazio = não mostra o diário)
+  secreta: { ouvidas: [], desde: 0 }, // falas secretas já liberadas
+  titulos: {},                // { constante: '2026-12-20', ... } — ficam para sempre
+  retroDispensado: null,      // 'AAAA-MM' da retrospectiva fechada
   leveDispensado: null,       // coach "mais leve": treino (id) já dispensado
   energia: null,              // { dia, nivel: 'baixa' | 'normal' | 'alta' } — check-in de hoje
   resumoDispensado: null,     // chave da semana cujo resumo você fechou
@@ -302,6 +306,11 @@ export function salvarAgua(ml, dia = chaveDia()) {
   gravar(estado);
   return valor;
 }
+
+export const todasAsAguas = () => ler().registrosAgua;
+
+/** Dias (AAAA-MM-DD) com pelo menos uma refeição registrada. */
+export const diasComRefeicao = () => [...new Set(ler().registrosRefeicao.map((r) => r.dia).filter(Boolean))];
 
 /** Média de ml/dia nos últimos N dias QUE TÊM anotação (inclui hoje). null se nada. */
 export function mediaAgua(dias = 7, agora = new Date()) {
