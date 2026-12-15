@@ -23,13 +23,16 @@ const chaveDia = (d) => {
 
 export const SECRETAS = [
   'Soldado, vou te contar um segredo: o sofá tem medo de você agora.',
-  'Eu grito porque acredito em você. Não conta pra ninguém.',
+  'Eu grito porque acredito em você. Não conta pra ninguém. AGORA SOME DA MINHA FRENTE!',
   'Hoje eu quase sorri. Quase.',
   'Relatório para o quartel: o recruta virou um problema para a preguiça.',
   'Sabe o que é mais pesado que esse halter? A desculpa que você não deu hoje.',
   'A fumaça foi embora. Quem ficou foi você. Mais forte.',
   'Se a sua versão de um mês atrás te visse agora, batia continência.',
   'Missão extra cumprida: você me deixou orgulhoso. Agora some daqui!',
+  // Homenagem ao clima de capitão do BOPE (frases originais, não do filme).
+  'Senhor sofá, o senhor está dispensado! O soldado aqui agora é outro!',
+  'Faca na caveira? Aqui é halter na mão e narguilé no lixo, soldado!',
 ];
 const CHANCE_SECRETA = 0.2;   // 1 em 5 treinos completos…
 const GARANTIA_SECRETA = 8;   // …e no máximo 8 completos sem nenhuma

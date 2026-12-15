@@ -130,3 +130,33 @@ Tocam nos 5 segundos de "Prepare-se". As de energia baixa tocam quando você esc
 | inicio-baixa-1 | `[firm] Cansado e mesmo assim apareceu. [shouting] ISSO É DISCIPLINA, SOLDADO!` |
 | inicio-baixa-2 | `[firm] Hoje a missão é curta. [proud] O difícil você já fez: deu o play!` |
 | inicio-baixa-3 | `[shouting] Soldado cansado que treina VALE POR DOIS! Vamos!` |
+
+---
+
+# NOVOS na v0.14 (+15 s de fôlego no descanso)
+
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| mais15-1 | `[firm] Quinze segundos, soldado. [shouting] Respira fundo e volta mais forte!` |
+| mais15-2 | `[firm] Recupera o fôlego. [proud] Soldado esperto não quebra no meio da missão!` |
+
+---
+
+# NOVOS na v0.15 — FALAS SECRETAS (raras: saem de vez em quando no fim de um treino completo)
+
+Grave num tom diferente do resto: mais baixo, cúmplice, como quem conta um segredo — e explode no fim quando fizer sentido.
+
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| secreta-1 | `[whispers] Soldado, vou te contar um segredo... [firm] o sofá tem medo de você agora.` |
+| secreta-2 | `[whispers] Eu grito porque acredito em você. Não conta pra ninguém. [shouting] AGORA SOME DA MINHA FRENTE!` |
+| secreta-3 | `[firm] Hoje eu quase sorri. [pause] Quase.` |
+| secreta-4 | `[proud] Relatório para o quartel: o recruta virou um problema para a preguiça.` |
+| secreta-5 | `[firm] Sabe o que é mais pesado que esse halter? [shouting] A desculpa que você não deu hoje!` |
+| secreta-6 | `[calm] A fumaça foi embora. [proud] Quem ficou foi você. Mais forte.` |
+| secreta-7 | `[proud] Se a sua versão de um mês atrás te visse agora, batia continência.` |
+| secreta-8 | `[proud] Missão extra cumprida: você me deixou orgulhoso. [shouting] Agora some daqui!` |
+| secreta-9 | `[firm] Senhor sofá... [shouting] o senhor está DISPENSADO! O soldado aqui agora é outro!` |
+| secreta-10 | `[firm] Faca na caveira? [shouting] Aqui é halter na mão e narguilé no LIXO, soldado!` |
+
+> secreta-9 e 10: tom de capitão de tropa de elite — seco, pausado no começo, explodindo no fim.
