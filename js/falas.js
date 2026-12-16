@@ -26,7 +26,8 @@ const F = (texto, arquivo = null) => ({ texto, arquivo });
 
 const FALAS = {
   calmo: {
-    aquecimento: (ex, s) => [F(`${ex}. ${s} segundos.`)],
+    // Sem dizer o tempo: você pode mudar o tempo no editor e a voz nunca erra.
+    aquecimento: (ex) => [F(`${ex}.`)],
     volta:       (v, t) => [F(`Volta ${v} de ${t}.`)],
     preparar:    (ex) => [F(`Prepare: ${ex}.`)],
     vai:         [F('Vai!')],
@@ -41,13 +42,14 @@ const FALAS = {
     inicio:      [F('Prepare-se. Começamos em cinco segundos.'), F('Bora começar. Celular no chão, respira.')],
     inicioBaixa: [
       F('Dia difícil, e mesmo assim você deu o play. Isso já é o mais importante.'),
-      F('Hoje é leve. Só oito minutos, sem pressa.'),
+      F('Hoje é leve. Sem pressa nenhuma.'),
       F('Cansado e aqui mesmo assim. Vamos devagar.'),
     ],
   },
 
   sargento: {
-    aquecimento: (ex, s) => [F(`${ex}! ${s} segundos! Acorda esse corpo, soldado!`, `aquecimento-${slug(ex)}`)],
+    // Arquivos novos (aquece-*) SEM o tempo; os antigos (aquecimento-*) diziam "60 segundos".
+    aquecimento: (ex) => [F(`${ex}! Acorda esse corpo, soldado!`, `aquece-${slug(ex)}`)],
     // Treinos de 2 voltas usam os arquivos originais (volta-1, volta-2);
     // os de 3 voltas têm arquivos próprios (volta-1-de-3...).
     volta:       (v, t) => [F(`Volta ${v} de ${t}!`, t === 2 ? `volta-${v}` : `volta-${v}-de-${t}`)],
@@ -117,7 +119,7 @@ export function arquivosDoTreino(perfil, treino) {
 
   for (const [evento, banco] of Object.entries(FALAS[perfil] ?? {})) {
     if (typeof banco !== 'function') add(banco);
-    else if (evento === 'aquecimento') treino.aquecimento.forEach((e) => add(banco(e.nome, e.segundos)));
+    else if (evento === 'aquecimento') treino.aquecimento.forEach((e) => add(banco(e.nome)));
     else if (evento === 'preparar') treino.circuito.exercicios.forEach((e) => add(banco(e.nome)));
     else if (evento === 'volta') for (let v = 1; v <= treino.circuito.voltas; v++) add(banco(v, treino.circuito.voltas));
   }

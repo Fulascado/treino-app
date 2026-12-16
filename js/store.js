@@ -45,6 +45,8 @@ const CONFIG_PADRAO = {
     nivel: 'intermediario',   // 'iniciante' troca exercícios pela versão mais fácil
     evitarImpacto: false,     // tira saltos e corda
     horario: '19:30',         // hora habitual do treino (lembrete e mensagens)
+    respiroAquecimento: 10,   // s entre os exercícios do aquecimento (0 = grudados, como antes)
+    embaralhar: false,        // sorteia a ordem do circuito a cada play
   },
   musica: {                   // Spotify (v0.13). O acesso (token) NÃO fica aqui: fica fora do backup.
     ativo: false,

@@ -7,7 +7,7 @@ import { iniciarAudio, definirPerfilVoz, falar } from '../voice.js';
 import { cargasPossiveis, montarLado, descreverLado } from '../anilhas.js';
 import { lerConfig, salvarConfig, salvarMusica, salvarPerfil, salvarPerfilTreino, exportarJSON, analisarBackup, importarBackup, lerRefeicoesProntas, lerAlimentosPersonalizados, lerTreinosSalvos } from '../store.js';
 import { EQUIPAMENTOS } from '../exercicios.js';
-import { definirTreinos, adaptar, treinosAtuais } from '../workouts.js';
+import { definirTreinos, adaptar, treinosAtuais, definirOpcoesRoteiro } from '../workouts.js';
 import { ROTINAS, OBJETIVOS, formatarKcal } from '../metabolismo.js';
 import { metasDeHoje } from '../resumo.js';
 import { definirRefeicoes } from '../refeicoes.js';
@@ -193,6 +193,19 @@ function secaoTreino(t) {
       class: 'opcao', 'aria-pressed': String(t.evitarImpacto),
       onclick: () => mudar({ evitarImpacto: !t.evitarImpacto }),
     }, t.evitarImpacto ? '🦵 Evitando impacto (sem saltos e corda)' : '🦵 Evitar impacto (joelho/tornozelo)'),
+    el('span', { class: 'rotulo-campo' }, 'Respiro entre os exercícios do aquecimento'),
+    el('div', { class: 'opcoes-seg' },
+      [[0, 'Sem'], [5, '5 s'], [10, '10 s'], [15, '15 s']].map(([v, r]) =>
+        el('button', {
+          class: 'opcao', 'aria-pressed': String((t.respiroAquecimento ?? 10) === v),
+          onclick: () => { definirOpcoesRoteiro({ respiroAquecimento: v }); mudar({ respiroAquecimento: v }); },
+        }, r))),
+    el('p', { class: 'card-meta' }, 'O sargento anuncia o próximo e dá tempo de lembrar a forma. No circuito, o descanso se ajusta em Treinos › ✎ Editar.'),
+    el('button', {
+      class: 'opcao', 'aria-pressed': String(Boolean(t.embaralhar)),
+      onclick: () => mudar({ embaralhar: !t.embaralhar }),
+    }, t.embaralhar ? '🔀 Ordem sorteada a cada treino' : '🔀 Sortear a ordem dos exercícios'),
+    el('p', { class: 'card-meta' }, 'Só o circuito muda (o aquecimento mantém a ordem). O app evita dois exercícios da mesma região seguidos.'),
     trocas.length
       ? el('p', { class: 'card-meta' }, `🔁 ${trocas.length} troca(s) automáticas nos seus treinos — veja em cada treino.`)
       : el('p', { class: 'card-meta' }, '✓ Todos os treinos cabem no seu perfil, sem trocas.'),

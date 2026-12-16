@@ -127,16 +127,50 @@ export function obterTreino(id, perfilTreino) {
 
 // ---------------- Roteiro (o que o player toca) ----------------
 
+// Opções do perfil (Ajustes › Seu treino). main.js e Ajustes chamam definirOpcoesRoteiro.
+let opcoesRoteiro = { respiroAquecimento: 10 };
+export function definirOpcoesRoteiro(op = {}) {
+  opcoesRoteiro = { ...opcoesRoteiro, ...op };
+}
+
+/**
+ * Sorteia a ordem do circuito, evitando dois exercícios da MESMA categoria
+ * seguidos (ex.: dois de perna) quando dá. O aquecimento não muda: ele tem
+ * uma ordem pensada (corda primeiro). Não altera o treino salvo.
+ */
+export function embaralharCircuito(treino, rng = Math.random) {
+  const lista = treino.circuito.exercicios;
+  if (lista.length < 3) return treino;
+  const embaralhar = () => {
+    const a = [...lista];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const repeticoes = (a) => a.reduce((n, e, i) => n + (i > 0 && e.categoria === a[i - 1].categoria ? 1 : 0), 0);
+  let melhor = embaralhar();
+  for (let t = 0; t < 30 && repeticoes(melhor) > 0; t++) {
+    const outra = embaralhar();
+    if (repeticoes(outra) < repeticoes(melhor)) melhor = outra;
+  }
+  return { ...treino, circuito: { ...treino.circuito, exercicios: melhor } };
+}
+
 /**
  * "Achata" a definição do treino numa lista linear de etapas.
  * O player só precisa saber andar numa lista.
  */
-export function montarRoteiro(treino) {
+export function montarRoteiro(treino, { respiroAquecimento = opcoesRoteiro.respiroAquecimento } = {}) {
   const etapas = [];
   // 5 s para pôr o celular no chão antes do primeiro exercício.
   const primeiro = treino.aquecimento[0] ?? treino.circuito.exercicios[0];
   if (primeiro) etapas.push({ tipo: 'preparo', segundos: 5, exercicio: primeiro });
-  for (const e of treino.aquecimento) etapas.push({ tipo: 'aquecimento', segundos: e.segundos, exercicio: e });
+  treino.aquecimento.forEach((e, i) => {
+    // Respiro entre os exercícios do aquecimento: o sargento anuncia o próximo
+    // e dá tempo de lembrar a forma (o 1º já tem o "Prepare-se").
+    const respiro = i > 0 && respiroAquecimento > 0;
+    if (respiro) etapas.push({ tipo: 'transicao', aquecimento: true, segundos: respiroAquecimento, exercicio: e });
+    etapas.push({ tipo: 'aquecimento', segundos: e.segundos, exercicio: e, anunciado: respiro });
+  });
 
   const { voltas, trabalho, transicao, exercicios } = treino.circuito;
   for (let v = 1; v <= voltas; v++) {

@@ -160,3 +160,22 @@ Grave num tom diferente do resto: mais baixo, cúmplice, como quem conta um segr
 | secreta-10 | `[firm] Faca na caveira? [shouting] Aqui é halter na mão e narguilé no LIXO, soldado!` |
 
 > secreta-9 e 10: tom de capitão de tropa de elite — seco, pausado no começo, explodindo no fim.
+
+
+---
+
+# NOVOS na v0.16 — aquecimento SEM dizer o tempo
+
+Os arquivos antigos `aquecimento-*.mp3` diziam o tempo ("60 segundos!") e ficavam errados
+quando você muda o tempo no editor. O app agora usa `aquece-*` (sem tempo).
+Pode apagar os `aquecimento-*` antigos depois de gravar estes.
+Regra daqui para frente: **nenhuma fala diz quanto tempo falta** (só tempos fixos que nunca mudam, como os 5 s do "Prepare-se").
+
+| Arquivo | Texto para o ElevenLabs |
+|---|---|
+| aquece-corda-leve | `[shouting] CORDA LEVE! [firm] Acorda esse corpo, soldado!` |
+| aquece-agachamento-livre | `[shouting] AGACHAMENTO LIVRE! [firm] Acorda esse corpo, soldado!` |
+| aquece-rotacao-de-ombros | `[shouting] ROTAÇÃO DE OMBROS! [firm] Acorda esse corpo, soldado!` |
+| aquece-polichinelo | `[shouting] POLICHINELO! [firm] Acorda esse corpo, soldado!` |
+| aquece-marcha-estacionaria | `[shouting] MARCHA ESTACIONÁRIA! [firm] Acorda esse corpo, soldado!` |
+| aquece-polichinelo-sem-salto | `[shouting] POLICHINELO SEM SALTO! [firm] Acorda esse corpo, soldado!` |

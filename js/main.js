@@ -11,7 +11,7 @@ import { renderAjustes } from './telas/ajustes.js';
 import { renderRefeicoes } from './telas/refeicoes.js';
 import { exportarJSON, lerRefeicoesProntas, lerAlimentosPersonalizados, lerTreinosSalvos } from './store.js';
 import { definirRefeicoes } from './refeicoes.js';
-import { definirTreinos } from './workouts.js';
+import { definirTreinos, definirOpcoesRoteiro } from './workouts.js';
 import { definirPersonalizados } from './catalogo.js';
 import { mostrarToast } from './ui.js';
 import { concluirLoginSeHouver } from './spotify.js';
@@ -31,6 +31,7 @@ registrarTela('ajustes', renderAjustes);
 registrarTela('refeicoes', renderRefeicoes);
 
 aplicarTema(lerConfig().tema);
+definirOpcoesRoteiro({ respiroAquecimento: lerConfig().treino?.respiroAquecimento ?? 10 });
 
 // Volta do login do Spotify (?code=...): limpa a URL antes de desenhar.
 const retornoSpotify = concluirLoginSeHouver();

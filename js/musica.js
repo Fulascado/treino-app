@@ -135,7 +135,8 @@ export function criarControleMusica(cfg, { api = spotifyPadrao, aviso = () => {}
 
     /** A cada segundo. Faz as trocas 2 s antes do "Vai!". */
     tick(restante, etapa, decorrido) {
-      if (!ativo || !aparelho || etapa.tipo !== 'transicao' || restante > ANTECEDENCIA || etapaTratada === etapa) return;
+      // Respiros do aquecimento não trocam a música (a playlist pesada entra só no 1º "Vai!" do circuito).
+      if (!ativo || !aparelho || etapa.tipo !== 'transicao' || etapa.aquecimento || restante > ANTECEDENCIA || etapaTratada === etapa) return;
       etapaTratada = etapa;
       const faltaTreino = totalSeg - decorrido;
       if (cfg.explosao && fase !== 'explosao' && faltaTreino <= RETA_FINAL) {

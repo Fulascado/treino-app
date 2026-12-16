@@ -263,6 +263,35 @@ for (const p of perfis) {
   if (retrospectiva(new Date('2026-12-02'), { treinos: [], meta: 3 }) !== null) erro('retrospectiva: apareceu sem treino');
 }
 
+// ---------- 5c4. Respiro no aquecimento e ordem sorteada ----------
+{
+  const { montarRoteiro: montar, embaralharCircuito, TREINOS: TT } = await import('../js/workouts.js');
+  const t = TT.normal;
+  const r10 = montar(t, { respiroAquecimento: 10 });
+  const r0 = montar(t, { respiroAquecimento: 0 });
+  const respiros = r10.filter((e) => e.aquecimento).length;
+  if (respiros !== t.aquecimento.length - 1) erro(`respiro: ${respiros} respiros, esperado ${t.aquecimento.length - 1}`);
+  if (r0.some((e) => e.aquecimento)) erro('respiro: apareceu com 0 s');
+  if (r10.findIndex((e) => e.aquecimento) < r10.findIndex((e) => e.tipo === 'aquecimento')) erro('respiro: veio antes do 1º aquecimento');
+  const ids = (x) => x.circuito.exercicios.map((e) => e.id).sort().join();
+  let mudou = false;
+  for (let i = 0; i < 5; i++) {
+    const e = embaralharCircuito(t);
+    if (ids(e) !== ids(t)) erro('embaralhar: perdeu ou duplicou exercício');
+    if (e.circuito.exercicios.map((x) => x.id).join() !== t.circuito.exercicios.map((x) => x.id).join()) mudou = true;
+    const rep = e.circuito.exercicios.filter((x, k, a) => k > 0 && x.categoria === a[k - 1].categoria).length;
+    if (rep > 1) erro(`embaralhar: ${rep} pares da mesma região seguidos`);
+  }
+  if (!mudou) erro('embaralhar: a ordem nunca mudou');
+  if (t.circuito.exercicios[0].id !== TT.normal.circuito.exercicios[0].id) erro('embaralhar: alterou o treino original');
+  // Nenhuma fala variável diz tempo.
+  const { fala: falaDe } = await import('../js/falas.js');
+  for (const perfil of ['sargento', 'calmo']) {
+    const txt = falaDe(perfil, 'aquecimento', 'Corda leve').texto;
+    if (/segundo/i.test(txt)) erro(`falas: aquecimento (${perfil}) ainda diz tempo: ${txt}`);
+  }
+}
+
 // ---------- 5d. Música (Spotify simulado) ----------
 {
   const log = [];
@@ -303,6 +332,18 @@ for (const p of perfis) {
   await new Promise((r) => setTimeout(r, 2800));     // conferência de 2,5 s
   if (JSON.stringify(log2) !== JSON.stringify(['pausar', 'continuar', 'continuar'])) erro(`música: não insistiu quando a música não voltou (${JSON.stringify(log2)})`);
   m2.fim(false);
+
+  // Respiro do aquecimento NÃO troca para a playlist de treino.
+  const log3 = [];
+  const api3 = { ...api, tocar: (o) => { log3.push(o.contexto ?? o.faixas[0]); return ok(); } };
+  const m3 = criarControleMusica({ ...cfg, subirVolume: false }, { api: api3 });
+  await m3.inicio(2000);
+  const resp = { tipo: 'transicao', aquecimento: true };
+  m3.etapa(resp); m3.tick(2, resp, 70);
+  const circ = { tipo: 'transicao', volta: 1, inicioDaVolta: true };
+  m3.etapa(circ); m3.tick(2, circ, 200);
+  if (JSON.stringify(log3) !== JSON.stringify(['AQ', 'TR'])) erro(`música: respiro do aquecimento mexeu na playlist (${JSON.stringify(log3)})`);
+  m3.fim(false);
 
   const desligado = criarControleMusica({ ...cfg, ativo: false }, { api });
   if (desligado.ativo) erro('música: ativa mesmo desligada');

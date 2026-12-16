@@ -3,7 +3,7 @@
 // e a recompensa. Recebe qualquer treino de workouts.js.
 // ============================================================
 
-import { montarRoteiro, duracaoTotal } from './workouts.js';
+import { montarRoteiro, duracaoTotal, embaralharCircuito } from './workouts.js';
 import { kcalProporcional } from './metabolismo.js';
 import { criarPlayer } from './timer.js';
 import { iniciarAudio, falar, bipe, definirPerfilVoz, definirBipes, precarregarAudios } from './voice.js';
@@ -48,13 +48,15 @@ const f = (evento, ...args) => fala(modoVoz, evento, ...args);
 
 // ---------------- Início ----------------
 
-export function iniciarTreino(treino, { energia = null } = {}) {
+export function iniciarTreino(treinoBase, { energia = null } = {}) {
+  const config = lerConfig();
+  // Ordem sorteada a cada play (se ligado em Ajustes › Seu treino).
+  const treino = config.treino?.embaralhar ? embaralharCircuito(treinoBase) : treinoBase;
   treinoAtual = treino;
   energiaAtual = energia;
-  const roteiro = montarRoteiro(treino);
+  const roteiro = montarRoteiro(treino, { respiroAquecimento: config.treino?.respiroAquecimento ?? 10 });
   totalSeg = duracaoTotal(roteiro);
 
-  const config = lerConfig();
   modoVoz = PERFIS_VOZ[config.modoVoz] ? config.modoVoz : 'sargento';
   definirPerfilVoz(PERFIS_VOZ[modoVoz]);
   definirBipes(config.bipes);
@@ -109,9 +111,18 @@ function aoMudarEtapa(etapa) {
   if (etapa.tipo === 'preparo') {
     falar(f(energiaAtual === 'baixa' ? 'inicioBaixa' : 'inicio'), { interromper: true });
   } else if (etapa.tipo === 'aquecimento') {
-    falar(f('aquecimento', ex.nome, etapa.segundos), { interromper: true });
+    if (etapa.anunciado) {
+      // Já foi anunciado no respiro: agora é só o "Vai!".
+      bipe(1320, 0.3);
+      vibrar(200);
+      falar(f('vai'), { interromper: true });
+    } else {
+      falar(f('aquecimento', ex.nome), { interromper: true });
+    }
   } else if (etapa.tipo === 'transicao') {
-    if (etapa.inicioDaVolta) {
+    if (etapa.aquecimento) {
+      falar(f('aquecimento', ex.nome), { interromper: true });
+    } else if (etapa.inicioDaVolta) {
       falar(f('volta', etapa.volta, etapa.totalVoltas), { interromper: true });
       falar(f('preparar', ex.nome));
     } else {
